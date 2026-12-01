@@ -7,135 +7,219 @@
 <style>
 :root { color-scheme: light; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f8fafc; color: #1e293b; height: 100vh; display: flex; flex-direction: column; overflow: hidden; user-select: none; }
+html, body { height: 100%; }
+body { font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: #1e293b; display: flex; flex-direction: column; overflow: hidden; user-select: none; -webkit-user-select: none; }
 
 #toolbar {
-  background: #1e293b; padding: 7px 12px; display: flex; align-items: center;
+  background: #1e293b; padding: 6px 12px; display: flex; align-items: center; flex-wrap: wrap;
   gap: 6px; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.2);
 }
-.logo { font-size: 13px; font-weight: 700; color: #f8fafc; margin-right: 6px; white-space: nowrap; }
+.logo { font-size: 13px; font-weight: 700; color: #f8fafc; margin-right: 2px; white-space: nowrap; }
 .logo span { color: #ef4444; }
+#docTitle { background: none; border: 1px solid transparent; color: #cbd5e1; font: inherit; font-size: 11px; padding: 3px 6px; border-radius: 5px; cursor: pointer; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#docTitle:hover { border-color: #475569; color: #fff; }
+#dirtyDot { font-size: 10px; color: #fbbf24; white-space: nowrap; }
 .tbtn {
   background: #334155; color: #e2e8f0; border: 1px solid #475569; border-radius: 5px;
   padding: 4px 9px; font-size: 11px; cursor: pointer; display: flex; align-items: center;
-  gap: 4px; white-space: nowrap; transition: background 0.1s;
+  gap: 4px; white-space: nowrap; transition: background 0.1s; font-family: inherit;
 }
 .tbtn:hover { background: #475569; }
+.tbtn:disabled { opacity: 0.4; cursor: default; background: #334155; }
 .tbtn.active { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
 .tbtn.danger:hover { background: #7f1d1d; color: #fca5a5; border-color: #ef4444; }
 .tsep { width: 1px; height: 18px; background: #475569; flex-shrink: 0; }
 .zoom-lbl { font-size: 11px; color: #94a3b8; min-width: 34px; text-align: center; }
 .spacer { flex: 1; }
 
-#main { display: flex; flex: 1; overflow: hidden; }
+#main { display: flex; flex: 1; overflow: hidden; min-height: 0; }
 
-#sidebar {
-  width: 190px; background: #fff; border-right: 1px solid #e2e8f0;
-  overflow-y: auto; flex-shrink: 0;
-}
-.cat-hdr {
-  padding: 7px 10px 3px; font-size: 10px; font-weight: 700; color: #94a3b8;
-  text-transform: uppercase; letter-spacing: 0.05em; border-top: 1px solid #f1f5f9; margin-top: 2px;
-}
+#sidebar { width: 190px; background: #fff; border-right: 1px solid #e2e8f0; overflow-y: auto; flex-shrink: 0; padding-bottom: 10px; }
+.cat-hdr { padding: 7px 10px 3px; font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; border-top: 1px solid #f1f5f9; margin-top: 2px; }
 .cat-hdr:first-child { border-top: none; margin-top: 0; }
-.sitem {
-  display: flex; align-items: center; gap: 7px; padding: 4px 8px; cursor: pointer;
-  border-radius: 5px; margin: 1px 4px; border: 1px solid transparent; transition: background 0.1s;
-}
+.sitem { display: flex; align-items: center; gap: 7px; padding: 4px 8px; cursor: pointer; border-radius: 5px; margin: 1px 4px; border: 1px solid transparent; transition: background 0.1s; }
 .sitem:hover { background: #f1f5f9; }
 .sitem.active { background: #eff6ff; border-color: #bfdbfe; }
 .sitem-ic { width: 22px; height: 22px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+.sitem-zone { width: 22px; height: 16px; border-radius: 3px; border: 1.5px dashed; flex-shrink: 0; }
 .sitem-lbl { font-size: 11px; color: #475569; }
 
 #canvas-wrap {
-  flex: 1; position: relative; overflow: hidden; background: #f1f5f9;
+  flex: 1; position: relative; overflow: hidden; background: #f1f5f9; min-width: 0;
   background-image: radial-gradient(circle, #cbd5e1 1px, transparent 1px);
   background-size: 22px 22px; cursor: default;
 }
-#canvas-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#canvas-wrap.drop-over { outline: 2px dashed #3b82f6; outline-offset: -4px; }
+#canvas-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 #canvas-svg.placing { cursor: crosshair; }
+#canvas-svg.panmode { cursor: grab; }
+#canvas-svg.panning { cursor: grabbing; }
 
-#props {
-  width: 200px; background: #fff; border-left: 1px solid #e2e8f0;
-  flex-shrink: 0; overflow-y: auto; display: none;
-}
-#props.show { display: block; }
+#panel { width: 250px; background: #fff; border-left: 1px solid #e2e8f0; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; }
+#panel.hide { display: none; }
+.tabs { display: flex; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+.tab { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; padding: 9px 6px 7px; font: inherit; font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.tab.on { color: #1e293b; border-bottom-color: #3b82f6; }
+.cnt { font-size: 9.5px; font-weight: 700; border-radius: 8px; padding: 1px 6px; letter-spacing: 0; }
+.cnt.err { background: #fee2e2; color: #b91c1c; }
+.cnt.wrn { background: #fef3c7; color: #92400e; }
+.cnt.ok  { background: #dcfce7; color: #166534; }
+#panel-content { overflow-y: auto; flex: 1; user-select: text; -webkit-user-select: text; }
 .props-hdr { padding: 9px 12px; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; border-bottom: 1px solid #f1f5f9; letter-spacing: 0.04em; }
-.props-sect { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; }
-.props-sect label { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 3px; font-weight: 600; text-transform: uppercase; }
+.props-sect { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; }
+.props-sect label, .flabel { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 3px; font-weight: 600; text-transform: uppercase; }
 .props-sect input, .props-sect select, .props-sect textarea {
   width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 5px 7px;
   font-size: 11px; color: #1e293b; background: #f8fafc; font-family: inherit;
 }
+.props-sect input[type=checkbox] { width: auto; margin-right: 6px; vertical-align: middle; }
+.props-sect .chk { display: flex; align-items: center; font-size: 11px; color: #475569; text-transform: none; font-weight: 400; cursor: pointer; margin: 0; }
 .props-sect input:focus, .props-sect select:focus, .props-sect textarea:focus { outline: none; border-color: #3b82f6; background: #fff; }
 .props-sect textarea { resize: vertical; min-height: 55px; }
-.warn-badge { margin: 8px; padding: 7px 9px; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; font-size: 10px; color: #991b1b; line-height: 1.5; }
-.ok-badge   { margin: 8px; padding: 7px 9px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; font-size: 10px; color: #166534; line-height: 1.5; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ro { font-size: 11px; color: #475569; line-height: 1.5; }
+.ro b { color: #1e293b; }
+.sbtn { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px 8px; font: inherit; font-size: 11px; color: #334155; cursor: pointer; }
+.sbtn:hover { background: #e2e8f0; }
+.sbtn.danger { color: #b91c1c; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 4px; }
+.warn-badge, .ok-badge, .err-badge, .info-badge { margin: 8px; padding: 7px 9px; border-radius: 6px; font-size: 10.5px; line-height: 1.5; }
+.err-badge  { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+.warn-badge { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+.ok-badge   { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+.info-badge { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+
+.find { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 11px; line-height: 1.45; color: #334155; }
+.find:hover { background: #f8fafc; }
+.find .sev { flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+.sev.error { background: #dc2626; } .sev.warn { background: #d97706; } .sev.info { background: #3b82f6; }
+.req { display: inline-block; font-size: 9.5px; font-weight: 700; color: #475569; background: #f1f5f9; border-radius: 3px; padding: 0 5px; margin-top: 3px; }
+.empty { padding: 18px 14px; font-size: 11px; color: #64748b; line-height: 1.6; }
 
 #legend {
-  position: absolute; bottom: 10px; right: 10px;
+  position: absolute; bottom: 10px; right: 10px; max-height: calc(100% - 20px); overflow-y: auto;
   background: rgba(255,255,255,0.97); border: 1px solid #e2e8f0; border-radius: 8px;
-  padding: 9px 12px; font-size: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); pointer-events: none;
+  padding: 9px 12px; font-size: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
 }
-#legend h4 { font-size: 10px; color: #64748b; margin-bottom: 5px; font-weight: 700; text-transform: uppercase; }
-.leg-row { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; color: #475569; }
+#legend h4 { font-size: 10px; color: #64748b; margin: 0 0 5px; font-weight: 700; text-transform: uppercase; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+#legend h4.sub { margin-top: 7px; cursor: default; }
+#legend.collapsed .leg-body { display: none; }
+#legend.collapsed h4 { margin-bottom: 0; }
+.leg-row { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; color: #475569; white-space: nowrap; }
 .leg-line { height: 2px; width: 20px; border-radius: 1px; flex-shrink: 0; }
 .leg-dash { width: 20px; height: 0; border-top: 2px dashed; flex-shrink: 0; }
+.leg-zone { width: 20px; height: 10px; border: 1.5px dashed; border-radius: 2px; flex-shrink: 0; }
+
+#status {
+  position: absolute; bottom: 10px; left: 10px; display: flex; gap: 6px; align-items: center;
+  background: rgba(255,255,255,0.97); border: 1px solid #e2e8f0; border-radius: 20px; padding: 4px 10px;
+  font-size: 11px; color: #475569; box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer;
+}
+#status:hover { border-color: #93c5fd; }
 
 #hint-bar {
   position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
   background: rgba(30,41,59,0.88); color: #e2e8f0; border-radius: 20px;
   padding: 4px 14px; font-size: 11px; pointer-events: none; transition: opacity 0.3s;
-  white-space: nowrap; z-index: 10;
+  white-space: nowrap; z-index: 10; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis;
 }
 #hint-bar.hide { opacity: 0; }
 
-#ctx-menu {
-  position: fixed; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;
-  padding: 4px; z-index: 1000; min-width: 150px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.12); display: none;
-}
+#inline-ed { position: absolute; z-index: 20; font: 600 12px 'Segoe UI', system-ui, sans-serif; color: #1e293b; padding: 3px 6px; border: 2px solid #3b82f6; border-radius: 5px; background: #fff; outline: none; box-shadow: 0 4px 14px rgba(0,0,0,0.15); display: none; user-select: text; -webkit-user-select: text; }
+
+#ctx-menu { position: fixed; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px; z-index: 1000; min-width: 170px; box-shadow: 0 4px 20px rgba(0,0,0,0.12); display: none; }
 .cx-item { padding: 6px 10px; font-size: 11px; cursor: pointer; border-radius: 4px; color: #374151; display: flex; align-items: center; gap: 7px; }
 .cx-item:hover { background: #f1f5f9; }
+.cx-item .kb { margin-left: auto; color: #94a3b8; font-size: 10px; }
 .cx-item.danger { color: #dc2626; }
 .cx-item.danger:hover { background: #fef2f2; }
 .cx-sep { height: 1px; background: #f1f5f9; margin: 3px 0; }
 
-#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #f1f5f9; border-radius: 8px; padding: 7px 16px; font-size: 11px; z-index: 2000; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+#modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 16px; }
+#modal-bg.show { display: flex; }
+#modal { background: #fff; border-radius: 10px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); width: 100%; max-width: 460px; max-height: calc(100% - 32px); display: flex; flex-direction: column; }
+#modal.wide { max-width: 640px; }
+#modal h3 { font-size: 14px; padding: 14px 18px 8px; color: #0f172a; }
+#modal-body { padding: 4px 18px 12px; font-size: 12px; color: #334155; line-height: 1.6; overflow-y: auto; user-select: text; -webkit-user-select: text; }
+#modal-body ul { padding-left: 18px; }
+#modal-btns { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 18px 14px; border-top: 1px solid #f1f5f9; }
+.mbtn { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 6px; padding: 6px 14px; font: inherit; font-size: 12px; cursor: pointer; }
+.mbtn.primary { background: #1e293b; border-color: #1e293b; color: #fff; }
+.mbtn.danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.kbd-grid { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; font-size: 11.5px; margin: 6px 0 10px; }
+#nar-text { width: 100%; min-height: 150px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; font: inherit; font-size: 12px; color: #1e293b; resize: vertical; }
+.vh { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11.5px; }
+.vh th { text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: 700; padding: 4px; }
+.vh td { padding: 3px 4px; vertical-align: top; }
+.vh input { width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px 6px; font: inherit; font-size: 11.5px; color: #1e293b; }
+.vh .x { background: none; border: none; color: #b91c1c; cursor: pointer; font-size: 13px; padding: 3px 6px; }
+.mlabel { display: block; font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; margin: 10px 0 4px; }
+kbd { font-family: inherit; font-size: 10.5px; background: #f1f5f9; border: 1px solid #e2e8f0; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #f1f5f9; border-radius: 8px; padding: 7px 16px; font-size: 11px; z-index: 4000; opacity: 0; transition: opacity 0.3s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
 #toast.show { opacity: 1; }
 
 .node { cursor: move; }
 .node .port { opacity: 0; cursor: crosshair; transition: opacity 0.12s; }
-.node:hover .port { opacity: 1; }
-.edge-line { fill: none; pointer-events: none; }
+.node:hover .port, .node.sel .port, body.connecting .node .port { opacity: 1; }
+.zone .zgrab { cursor: move; }
+.zone .zresize { cursor: nwse-resize; }
 
-::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+@media (max-width: 1300px) { .tl3 { display: none; } }
+@media (max-width: 1560px) {
+  .logo .tlabel, .tl2 { display: none; }
+  #docTitle { max-width: 170px; }
+}
+@media (max-width: 1100px) {
+  #sidebar { width: 150px; }
+  #panel { width: 220px; }
+  .tlabel { display: none; }
+}
+@media (max-width: 640px) {
+  #sidebar { width: 48px; }
+  .sitem-lbl, .cat-hdr { display: none; }
+  .sitem { justify-content: center; padding: 5px 0; }
+  #panel { position: absolute; right: 0; top: 0; bottom: 0; z-index: 30; box-shadow: -6px 0 20px rgba(0,0,0,0.12); }
+  #main { position: relative; }
+  #legend { display: none; }
+  #docTitle { max-width: 120px; }
+}
 </style>
 </head>
 <body>
 
 <div id="toolbar">
-  <div class="logo"><span>CHDgen</span> PCI Data Flow Builder</div>
+  <div class="logo"><span>CHDgen</span> <span class="tlabel" style="color:#f8fafc">PCI Data Flow Builder</span></div>
+  <button id="docTitle" onclick="showDiagramProps()" title="Diagram title and title block details"></button>
+  <span id="dirtyDot" title="Changes not yet saved to a file (your work is autosaved in this browser)"></span>
   <div class="tsep"></div>
-  <button class="tbtn" onclick="newDiagram()" title="Clear canvas">⬜ New</button>
-  <button class="tbtn" onclick="fitView()" title="Fit all nodes in view">⊡ Fit</button>
+  <button class="tbtn" onclick="newDiagram()" title="Start a new diagram">⬜ <span class="tlabel">New</span></button>
+  <button class="tbtn" onclick="loadDiagram()" title="Open a diagram JSON file">📂 <span class="tlabel">Open</span></button>
+  <button class="tbtn" onclick="saveDiagram()" title="Save diagram as JSON (Ctrl+S)">💾 <span class="tlabel">Save</span></button>
+  <input type="file" id="file-input" accept=".json,application/json" style="display:none" onchange="onFileLoad(event)"/>
   <div class="tsep"></div>
-  <button class="tbtn" id="btnConnect" onclick="toggleConnectMode()" title="Click-to-connect mode">🔗 Connect</button>
+  <button class="tbtn" id="btnUndo" onclick="undo()" title="Undo (Ctrl+Z)">↶</button>
+  <button class="tbtn" id="btnRedo" onclick="redo()" title="Redo (Ctrl+Shift+Z)">↷</button>
   <div class="tsep"></div>
-  <button class="tbtn" onclick="saveDiagram()" title="Save diagram to JSON file">💾 Save</button>
-  <button class="tbtn" onclick="loadDiagram()" title="Load diagram from JSON file">📂 Load</button>
-  <input type="file" id="file-input" accept=".json" style="display:none" onchange="onFileLoad(event)"/>
+  <button class="tbtn" id="btnConnect" onclick="toggleConnectMode()" title="Click-to-connect mode (C)">🔗 <span class="tlabel tl3">Connect</span></button>
+  <button class="tbtn" id="btnSnap" onclick="toggleSnap()" title="Snap to grid (G)">▦ <span class="tlabel tl2">Snap</span></button>
   <div class="tsep"></div>
-  <button class="tbtn" onclick="exportSVG()">↓ SVG</button>
-  <button class="tbtn" onclick="exportPNG()">↓ PNG</button>
-  <button class="tbtn" onclick="exportPDF()">↓ PDF</button>
+  <button class="tbtn" onclick="exportSVG()" title="Export SVG with title block and legend">↓ SVG</button>
+  <button class="tbtn" onclick="exportPNG()" title="Export PNG with title block and legend">↓ PNG</button>
+  <button class="tbtn" onclick="exportPDF()" title="Open a print view to save as PDF">↓ PDF</button>
   <div class="tsep"></div>
-  <button class="tbtn" onclick="zoomOut()">－</button>
+  <button class="tbtn" onclick="zoomOut()" title="Zoom out (-)">－</button>
   <span class="zoom-lbl" id="zoomLbl">100%</span>
-  <button class="tbtn" onclick="zoomIn()">＋</button>
+  <button class="tbtn" onclick="zoomIn()" title="Zoom in (+)">＋</button>
+  <button class="tbtn" onclick="fitView()" title="Fit diagram in view (F)">⊡ <span class="tlabel tl2">Fit</span></button>
   <div class="spacer"></div>
-  <button class="tbtn danger" onclick="deleteSelected()" title="Delete selected (Del)">✕ Delete</button>
+  <button class="tbtn" onclick="showNarrative()" title="CDE narrative and version history (N)">📝 <span class="tlabel tl3">Narrative</span></button>
+  <button class="tbtn" onclick="showHelp()" title="Shortcuts and tips (?)">?</button>
+  <button class="tbtn" id="btnPanel" onclick="togglePanel()" title="Show or hide the side panel">☰</button>
+  <button class="tbtn danger" onclick="deleteSelected()" title="Delete selected (Del)">✕ <span class="tlabel tl2">Delete</span></button>
 </div>
 
 <div id="main">
@@ -146,43 +230,41 @@ body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f8fafc; colo
       <defs id="svg-defs"></defs>
       <rect id="canvas-bg" fill="transparent" width="100%" height="100%"/>
       <g id="viewport">
+        <g id="zones-layer"></g>
         <g id="edges-layer"></g>
         <g id="nodes-layer"></g>
-        <line id="rubber-band" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,4"
-              style="display:none; pointer-events:none;"/>
+        <g id="overlay-layer">
+          <line id="rubber-band" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,4" style="display:none; pointer-events:none;"/>
+          <rect id="marquee" fill="rgba(59,130,246,0.08)" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,3" style="display:none; pointer-events:none;"/>
+        </g>
       </g>
     </svg>
+    <input id="inline-ed" type="text" maxlength="200" spellcheck="false"/>
     <div id="hint-bar" class="hide"></div>
-    <div id="legend">
-      <h4>Data Flow Types</h4>
-      <div class="leg-row"><div class="leg-dash" style="color:#ef4444"></div> ⚠️ Unencrypted PAN</div>
-      <div class="leg-row"><div class="leg-line" style="background:#3b82f6"></div> 🔒 Encrypted PAN</div>
-      <div class="leg-row"><div class="leg-line" style="background:#10b981"></div> 🔐 Tokenized</div>
-      <div class="leg-row"><div class="leg-line" style="background:#8b5cf6"></div> 🔄 Authorization</div>
-      <div class="leg-row"><div class="leg-line" style="background:#f59e0b"></div> 💰 Settlement</div>
-      <div class="leg-row"><div class="leg-dash" style="color:#9ca3af"></div> Out of Scope</div>
-      <div class="leg-row"><div class="leg-line" style="background:#64748b"></div> Generic Flow</div>
+    <div id="status" onclick="setTab('checks')" title="Open scope and compliance checks"></div>
+    <div id="legend"></div>
+  </div>
+
+  <div id="panel">
+    <div class="tabs">
+      <button class="tab on" id="tab-props" onclick="setTab('props')">Properties</button>
+      <button class="tab" id="tab-checks" onclick="setTab('checks')">Checks <span id="chkCount"></span></button>
     </div>
-  </div>
-
-  <div id="props">
-    <div class="props-hdr" id="props-hdr">Properties</div>
-    <div id="props-content"></div>
+    <div id="panel-content"></div>
   </div>
 </div>
 
-<div id="ctx-menu">
-  <div class="cx-item" onclick="ctxEdit()">✏️ Edit Label</div>
-  <div class="cx-sep"></div>
-  <div class="cx-item danger" onclick="ctxDelete()">🗑 Delete</div>
-</div>
+<div id="ctx-menu"></div>
+<div id="modal-bg"><div id="modal" role="dialog" aria-modal="true"><h3 id="modal-title"></h3><div id="modal-body"></div><div id="modal-btns"></div></div></div>
 <div id="toast"></div>
 
 <script>
 // ─── CONSTANTS ────────────────────────────────────────────────────────────────
-const NW = 145, NH = 68;
+const NW = 145, NH = 68, GRID = 22, SNAP = 11;
 const NS = 'http://www.w3.org/2000/svg';
+const FONT = "'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'";
 const CATS = ['Actors','Devices','Systems','Security','Storage','External'];
+const AUTOSAVE_KEY = 'chdgen.v2.autosave';
 
 const NT = {
   cardholder:    { label:'Cardholder',          emoji:'👤', color:'#10b981', cat:'Actors'   },
@@ -199,12 +281,13 @@ const NT = {
   gateway:       { label:'Payment Gateway',      emoji:'🔀', color:'#0369a1', cat:'Systems'  },
   load_balancer: { label:'Load Balancer',        emoji:'⚖️', color:'#0284c7', cat:'Systems'  },
   api_server:    { label:'API Server',           emoji:'🔌', color:'#0284c7', cat:'Systems'  },
-  firewall:      { label:'Firewall',             emoji:'🔥', color:'#d97706', cat:'Security' },
+  firewall:      { label:'NSC (Firewall)',             emoji:'🔥', color:'#d97706', cat:'Security' },
   waf:           { label:'WAF',                  emoji:'🛡', color:'#d97706', cat:'Security' },
   ids:           { label:'IDS/IPS',              emoji:'🔍', color:'#b45309', cat:'Security' },
   hsm:           { label:'HSM',                  emoji:'🔑', color:'#92400e', cat:'Security' },
   tokenization:  { label:'Tokenization Vault',   emoji:'🔐', color:'#78350f', cat:'Security' },
   p2pe:          { label:'P2PE Device',          emoji:'🔒', color:'#92400e', cat:'Security' },
+  enc_proxy:     { label:'Encryption Proxy',     emoji:'🧩', color:'#b45309', cat:'Security' },
   chd_db:        { label:'CHD Database',         emoji:'🗄', color:'#dc2626', cat:'Storage'  },
   log_server:    { label:'Log Server',           emoji:'📋', color:'#64748b', cat:'Storage'  },
   backup:        { label:'Backup System',        emoji:'💾', color:'#64748b', cat:'Storage'  },
@@ -212,16 +295,41 @@ const NT = {
   acq_bank:      { label:'Acquiring Bank',       emoji:'🏦', color:'#1d4ed8', cat:'External' },
   iss_bank:      { label:'Issuing Bank',         emoji:'🏛', color:'#1d4ed8', cat:'External' },
   psp:           { label:'PSP / Processor',      emoji:'💱', color:'#1e40af', cat:'External' },
+  cloud:         { label:'Cloud Provider',       emoji:'☁️', color:'#0ea5e9', cat:'External' },
+  tpsp:          { label:'TPSP / 3rd Party',     emoji:'🤝', color:'#7c3aed', cat:'External' },
 };
+// What a newly placed component stores at rest by default.
+const DEFAULT_STORES = { chd_db:'pan_enc', tokenization:'pan_enc' };
 
 const ET = {
-  pan:        { label:'⚠️ Unencrypted PAN', color:'#ef4444', dash:'7,5' },
-  encrypted:  { label:'🔒 Encrypted PAN',   color:'#3b82f6', dash:''    },
-  tokenized:  { label:'🔐 Tokenized',       color:'#10b981', dash:''    },
-  auth:       { label:'🔄 Authorization',   color:'#8b5cf6', dash:''    },
-  settlement: { label:'💰 Settlement',      color:'#f59e0b', dash:''    },
-  outofscope: { label:'⬜ Out of Scope',    color:'#9ca3af', dash:'4,4' },
-  generic:    { label:'→ Generic Flow',     color:'#64748b', dash:''    },
+  pan:        { name:'Unencrypted PAN', icon:'⚠️', color:'#ef4444', dash:'7,5' },
+  encrypted:  { name:'Encrypted PAN',   icon:'🔒', color:'#3b82f6', dash:''    },
+  tokenized:  { name:'Tokenized',       icon:'🔐', color:'#10b981', dash:''    },
+  auth:       { name:'Authorization',   icon:'🔄', color:'#8b5cf6', dash:''    },
+  capture:    { name:'Capture',         icon:'💳', color:'#0d9488', dash:''    },
+  settlement: { name:'Settlement',      icon:'💰', color:'#f59e0b', dash:''    },
+  sad:        { name:'SAD',             icon:'⛔', color:'#991b1b', dash:'3,4' },
+  outofscope: { name:'Out of Scope',    icon:'⬜', color:'#9ca3af', dash:'4,4' },
+  generic:    { name:'Generic Flow',    icon:'→',  color:'#64748b', dash:''    },
+};
+const ACCT_EDGE = new Set(['pan','encrypted','auth','capture','settlement','sad']); // flows that carry account data
+
+const ZK = {
+  cde:       { short:'CDE',          name:'Cardholder data environment',        color:'#dc2626' },
+  connected: { short:'Connected-to', name:'Connected-to / security-impacting', color:'#d97706' },
+  dmz:       { short:'DMZ',          name:'DMZ',                                color:'#0891b2' },
+  untrusted: { short:'Untrusted',    name:'Untrusted network / Internet',       color:'#6366f1' },
+  tpsp:      { short:'Third party',  name:'Third-party service provider',       color:'#7c3aed' },
+  oos:       { short:'Out of scope', name:'Out of scope (segmented)',           color:'#64748b' },
+};
+
+const SD = {
+  none:       { label:'No account data stored' },
+  tokens:     { label:'Tokens only',                         short:'TOKENS',          color:'#10b981' },
+  pan_hashed: { label:'PAN truncated or keyed-hashed',       short:'PAN · HASHED',    color:'#0891b2' },
+  pan_enc:    { label:'PAN encrypted',                       short:'PAN · ENCRYPTED', color:'#3b82f6' },
+  pan_clear:  { label:'PAN in cleartext',                    short:'PAN · CLEARTEXT', color:'#dc2626' },
+  sad:        { label:'Sensitive authentication data (SAD)', short:'SAD',             color:'#991b1b' },
 };
 
 const PD = {
@@ -230,772 +338,1490 @@ const PD = {
   e: { px:1,   py:0.5, ox:1,  oy:0,  bx:6,  by:0  },
   w: { px:0,   py:0.5, ox:-1, oy:0,  bx:-6, by:0  },
 };
+const SAD_TYPES = { '':'Not specified', track:'Full track / chip data', cvv:'Card verification code (CVV2/CVC2/CID)', pin:'PIN or PIN block' };
+const STORAGE_TYPES = new Set(['chd_db','backup','log_server']);
+const CIPHERS = [
+  'TLS 1.3 · TLS_AES_256_GCM_SHA384', 'TLS 1.3 · TLS_AES_128_GCM_SHA256', 'TLS 1.3 · TLS_CHACHA20_POLY1305_SHA256',
+  'TLS 1.2 · ECDHE-ECDSA-AES256-GCM-SHA384', 'TLS 1.2 · ECDHE-RSA-AES256-GCM-SHA384', 'TLS 1.2 · ECDHE-ECDSA-AES128-GCM-SHA256',
+  'TLS 1.2 · ECDHE-RSA-AES128-GCM-SHA256', 'TLS 1.2 · ECDHE-RSA-CHACHA20-POLY1305', 'IPsec VPN (AES-GCM)', 'SSH (AES-GCM / ChaCha20)',
+];
+const WEAK_CIPHER = /\bSSL|TLS ?(v)?1\.[01]\b|RC4|3DES|\bDES\b|DES-CBC|NULL|EXPORT|\bMD5\b|anon/i;
+const PORT_NAMES = { n:'Top', s:'Bottom', e:'Right', w:'Left' };
+
+// Guidance shown in the Properties panel. References are to PCI DSS v4.0.1.
+const NODE_TIPS = {
+  chd_db:       ['warn', 'Stored PAN must be unreadable: strong encryption, truncation, index tokens or keyed hashes (Req 3.5.1). Keep only what you need and purge on schedule (Req 3.2.1).'],
+  pos:          ['warn', 'POI device: protect from tampering and substitution with an up-to-date inventory, periodic inspections and staff training (Req 9.5.1, 9.5.1.1 to 9.5.1.3).'],
+  card_reader:  ['warn', 'POI device: protect from tampering and substitution with an up-to-date inventory, periodic inspections and staff training (Req 9.5.1, 9.5.1.1 to 9.5.1.3).'],
+  kiosk:        ['warn', 'Unattended card acceptance: the card-reading device is a POI device and needs tamper inspections (Req 9.5.1).'],
+  p2pe:         ['ok',   'A PCI-listed P2PE solution can greatly reduce merchant scope (SAQ P2PE). The devices still need inventory and tamper inspections (Req 9.5.1).'],
+  firewall:     ['ok',   'Network security control. Restrict CDE inbound and outbound traffic to what is necessary, deny the rest and keep rules documented and reviewed (Req 1.2, 1.3.1, 1.3.2, 1.4.1).'],
+  waf:          ['ok',   'Automated technical solution protecting public-facing web applications (Req 6.4.2).'],
+  ids:          ['ok',   'Intrusion detection or prevention at the CDE perimeter and critical points inside it (Req 11.5.1).'],
+  hsm:          ['ok',   'Secure cryptographic device for key storage (Req 3.6.1.2), with the key lifecycle managed per Req 3.6 and 3.7. HSMs are commonly validated to FIPS 140-3 Level 3 or PCI PTS HSM.'],
+  tokenization: ['ok',   'Tokens can take downstream systems out of scope, but the vault stores PAN and is in the CDE. Any system that can detokenize stays in scope.'],
+  log_server:   ['ok',   'Back up audit logs promptly to a secure central log server (Req 10.3.3). Retain 12 months, with the last 3 months immediately available (Req 10.5.1).'],
+  backup:       ['warn', 'Backups containing account data are in scope: stored PAN must stay unreadable (Req 3.5.1) and media must be secured (Req 9.4).'],
+  web_server:   ['info', 'Hosting a payment page? Authorize and inventory page scripts (Req 6.4.3) and detect unauthorized changes to headers and content (Req 11.6.1).'],
+  gateway:      ['info', 'If a third party runs this, list it as a TPSP with a written agreement on PCI DSS responsibilities (Req 12.8.1, 12.8.2).'],
+  enc_proxy:    ['info', 'Decrypts and re-encrypts traffic, so it sees cleartext PAN and is in the CDE. Manage its keys and certificates (Req 3.6, 3.7, 4.2.1.1).'],
+  cloud:        ['info', 'Get the provider\'s current AOC and responsibility matrix, and record which requirements are inherited, shared or yours (Req 12.8.5).'],
+  tpsp:         ['info', 'Written agreement acknowledging responsibility for the account data it handles (Req 12.8.2); monitor its PCI DSS status at least once every 12 months (Req 12.8.4).'],
+  psp:          ['info', 'Third-party service provider: keep it on your TPSP list with written responsibilities and monitor its compliance status (Req 12.8.1 to 12.8.5).'],
+};
+const STORE_TIPS = {
+  pan_clear:  ['err',  'Cleartext PAN at rest is not allowed. Encrypt, truncate, tokenize or use a keyed hash (Req 3.5.1).'],
+  sad:        ['err',  'SAD (full track, card verification code, PIN or PIN block) must not be kept after authorization, even if encrypted (Req 3.3.1). Issuers with a documented business need are the only exception.'],
+  pan_enc:    ['ok',   'Encrypted PAN at rest: manage keys per Req 3.6 and 3.7. Systems that hold or use the keys are in scope.'],
+  pan_hashed: ['ok',   'Truncated or keyed-hash PAN (Req 3.5.1, 3.5.1.1). Never keep truncated and hashed versions of the same PAN that could be correlated.'],
+  tokens:     ['ok',   'Tokens only. Confirm this system cannot detokenize; if it can, it is in scope.'],
+};
+const EDGE_TIPS = {
+  encrypted:  ['ok',   'Use strong cryptography such as TLS 1.2+ with strong cipher suites and trusted certificates (Req 4.2.1, 4.2.1.1).'],
+  tokenized:  ['ok',   'Tokens are not account data. Endpoints that cannot detokenize may be out of scope.'],
+  auth:       ['info', 'Authorization messages carry PAN: protect them in transit (Req 4.2.1).'],
+  capture:    ['info', 'Capture and clearing messages carry PAN after authorization: protect them in transit (Req 4.2.1) and log access to them (Req 10.2).'],
+  sad:        ['err',  'SAD may be sent only to complete authorization and must never be stored afterwards, even encrypted (Req 3.3.1). Protect it in transit.'],
+  settlement: ['info', 'Settlement and clearing files usually carry PAN: protect them in transit and at rest (Req 3.5.1, 4.2.1).'],
+  outofscope: ['info', 'Marks a flow with no account data. Confirm it cannot carry CHD before relying on it for scoping.'],
+  generic:    ['info', 'Classify this flow so the diagram shows what data moves here (Req 1.2.4).'],
+};
 
 // ─── STATE ────────────────────────────────────────────────────────────────────
 const S = {
-  nodes:[], edges:[], selected:null,
-  placing:null, connectMode:false, connectFrom:null,
-  dragging:null, panning:null,
-  pan:{x:0,y:0}, zoom:1, nid:1, eid:1, ctxTarget:null,
+  nodes:[], edges:[], zones:[], meta:{},
+  sel:new Set(), placing:null, connectMode:false, connectFrom:null,
+  drag:null, hoverNode:null, space:false, snap:true,
+  pan:{x:0,y:0}, zoom:1, nid:1, eid:1, zid:1,
+  undo:[], redo:[], clip:null, pasteN:0, dirty:false,
+  tab:'props', checks:[], editing:null, lastDown:null, ctx:null, _ck:null, lastNudge:0,
+  storageOk:true,
 };
+const blankMeta = () => ({ title:'Untitled data flow diagram', org:'', author:'', version:'1.0', reviewed:'', notes:'', narrative:'', history:[] });
 
 // ─── UTILS ────────────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
+const svgEl = () => $('canvas-svg');
 
 function svgCoord(sx, sy) {
-  const r = $('canvas-svg').getBoundingClientRect();
+  const r = svgEl().getBoundingClientRect();
   return { x:(sx-r.left-S.pan.x)/S.zoom, y:(sy-r.top-S.pan.y)/S.zoom };
 }
+const snapV = v => S.snap ? Math.round(v/SNAP)*SNAP : Math.round(v);
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+const _mc = document.createElement('canvas').getContext('2d');
+function textW(t, size=10, weight=400) {
+  _mc.font = `${weight} ${size}px 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif`;
+  return _mc.measureText(String(t)).width;
+}
+function fitText(t, maxW, size, weight) {
+  t = String(t);
+  if (textW(t, size, weight) <= maxW) return t;
+  let s = t;
+  while (s.length > 1 && textW(s + '…', size, weight) > maxW) s = s.slice(0, -1);
+  return s.trimEnd() + '…';
+}
+
+const nodeById = id => S.nodes.find(n => n.id === id);
+const edgeById = id => S.edges.find(e => e.id === id);
+const zoneById = id => S.zones.find(z => z.id === id);
+function getObj(key) {
+  const i = key.indexOf(':'), k = key.slice(0, i), id = key.slice(i+1);
+  return k==='n' ? nodeById(id) : k==='e' ? edgeById(id) : k==='z' ? zoneById(id) : null;
+}
+const selKeys = pfx => [...S.sel].filter(k => !pfx || k.startsWith(pfx+':'));
+function single() { return S.sel.size === 1 ? getObj([...S.sel][0]) : null; }
+function singleKind() { return S.sel.size === 1 ? [...S.sel][0][0] : null; }
 
 function portPos(node, p) {
   const d = PD[p];
   return { x:node.x + d.px*NW + d.bx, y:node.y + d.py*NH + d.by };
 }
 
-function portCtrl(node, p, C) {
-  const d = PD[p], pp = portPos(node, p);
-  return { x:pp.x + d.ox*C, y:pp.y + d.oy*C };
-}
-
 function edgePath(e) {
-  const src = S.nodes.find(n => n.id===e.sourceId);
-  const tgt = S.nodes.find(n => n.id===e.targetId);
-  if (!src || !tgt) return '';
+  const src = nodeById(e.sourceId), tgt = nodeById(e.targetId);
+  if (!src || !tgt) return null;
   const p1 = portPos(src, e.srcPort), p2 = portPos(tgt, e.tgtPort);
-  const sp = e.srcPort, tp = e.tgtPort;
-  const hSrc = sp==='e' || sp==='w';
-  const hTgt = tp==='e' || tp==='w';
+  const hSrc = e.srcPort==='e' || e.srcPort==='w', hTgt = e.tgtPort==='e' || e.tgtPort==='w';
+  let d, mid;
   if (hSrc && hTgt) {
-    // Both horizontal ports: Z-shape through vertical midpoint
     const mx = (p1.x + p2.x) / 2;
-    return `M${p1.x},${p1.y} L${mx},${p1.y} L${mx},${p2.y} L${p2.x},${p2.y}`;
+    d = `M${p1.x},${p1.y} L${mx},${p1.y} L${mx},${p2.y} L${p2.x},${p2.y}`;
+    mid = { x:mx, y:(p1.y+p2.y)/2 };
   } else if (!hSrc && !hTgt) {
-    // Both vertical ports: Z-shape through horizontal midpoint
     const my = (p1.y + p2.y) / 2;
-    return `M${p1.x},${p1.y} L${p1.x},${my} L${p2.x},${my} L${p2.x},${p2.y}`;
-  } else if (hSrc && !hTgt) {
-    // Source horizontal, target vertical: single L-bend
-    return `M${p1.x},${p1.y} L${p2.x},${p1.y} L${p2.x},${p2.y}`;
+    d = `M${p1.x},${p1.y} L${p1.x},${my} L${p2.x},${my} L${p2.x},${p2.y}`;
+    mid = { x:(p1.x+p2.x)/2, y:my };
+  } else if (hSrc) {
+    d = `M${p1.x},${p1.y} L${p2.x},${p1.y} L${p2.x},${p2.y}`;
+    mid = { x:(p1.x+p2.x)/2, y:p1.y };
   } else {
-    // Source vertical, target horizontal: single L-bend
-    return `M${p1.x},${p1.y} L${p1.x},${p2.y} L${p2.x},${p2.y}`;
+    d = `M${p1.x},${p1.y} L${p1.x},${p2.y} L${p2.x},${p2.y}`;
+    mid = { x:p1.x, y:(p1.y+p2.y)/2 };
   }
-}
-
-function orthMid(p1, p2, sp, tp) {
-  const hSrc = sp==='e' || sp==='w';
-  const hTgt = tp==='e' || tp==='w';
-  if (hSrc && hTgt) { return { x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2 }; }
-  if (!hSrc && !hTgt) { return { x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2 }; }
-  if (hSrc && !hTgt)  { return { x:p2.x, y:p1.y }; }
-  return { x:p1.x, y:p2.y };
+  return { d, mid };
 }
 
 function bestPorts(a, b) {
-  const dx = b.x+NW/2 - (a.x+NW/2), dy = b.y+NH/2 - (a.y+NH/2);
+  const dx = b.x - a.x, dy = b.y - a.y;
   if (Math.abs(dx) >= Math.abs(dy)) return { sp: dx>0?'e':'w', tp: dx>0?'w':'e' };
   return { sp: dy>0?'s':'n', tp: dy>0?'n':'s' };
 }
-
 function closestPort(node, cx, cy) {
-  let best = null, bestD = Infinity;
+  let best = 'n', bestD = Infinity;
   for (const p of ['n','s','e','w']) {
-    const pp = portPos(node, p);
-    const d = Math.hypot(pp.x-cx, pp.y-cy);
+    const pp = portPos(node, p), d = Math.hypot(pp.x-cx, pp.y-cy);
     if (d < bestD) { bestD = d; best = p; }
   }
   return best;
 }
-
 function nodeAt(cx, cy, excl) {
-  for (const n of S.nodes) {
+  for (let i = S.nodes.length-1; i >= 0; i--) {
+    const n = S.nodes[i];
     if (n.id === excl) continue;
     if (cx>=n.x-8 && cx<=n.x+NW+8 && cy>=n.y-8 && cy<=n.y+NH+8) return n;
   }
   return null;
 }
-
-function mkId(p) { return p==='n' ? 'n'+(S.nid++) : 'e'+(S.eid++); }
-
-function toast(msg, dur=2200) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._t);
-  t._t = setTimeout(() => t.classList.remove('show'), dur);
+const inRect = (px, py, z) => px>=z.x && px<=z.x+z.w && py>=z.y && py<=z.y+z.h;
+function zoneOf(n) {
+  let best = null;
+  for (const z of S.zones) if (inRect(n.x+NW/2, n.y+NH/2, z) && (!best || z.w*z.h < best.w*best.h)) best = z;
+  return best;
 }
 
+function mkId(p) { return p==='n' ? 'n'+(S.nid++) : p==='e' ? 'e'+(S.eid++) : 'z'+(S.zid++); }
+
+function toast(msg, dur=2400) {
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), dur);
+}
 function hint(msg) {
   const h = $('hint-bar');
-  if (msg) { h.textContent = msg; h.classList.remove('hide'); }
-  else h.classList.add('hide');
+  if (msg) { h.textContent = msg; h.classList.remove('hide'); } else h.classList.add('hide');
 }
 
-function esc(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// ─── MODAL (replaces alert/confirm/prompt, which embedded viewers often block) ──
+function modal(title, bodyHtml, buttons, wide) {
+  $('modal-title').textContent = title;
+  $('modal-body').innerHTML = bodyHtml;
+  $('modal').classList.toggle('wide', !!wide);
+  const bw = $('modal-btns'); bw.innerHTML = '';
+  for (const b of buttons) {
+    const el = document.createElement('button');
+    el.className = 'mbtn ' + (b.cls || ''); el.textContent = b.label;
+    el.onclick = () => { closeModal(); b.fn && b.fn(); };
+    bw.appendChild(el);
+  }
+  $('modal-bg').classList.add('show');
+  setTimeout(() => bw.lastChild && bw.lastChild.focus(), 0);
 }
+function closeModal() { $('modal-bg').classList.remove('show'); }
+const modalOpen = () => $('modal-bg').classList.contains('show');
+function confirmModal(title, msg, okLabel, fn, danger) {
+  modal(title, `<p>${esc(msg)}</p>`, [{label:'Cancel'}, {label:okLabel, cls: danger ? 'danger' : 'primary', fn}]);
+}
+$('modal-bg').addEventListener('mousedown', e => { if (e.target.id === 'modal-bg') closeModal(); });
 
 // ─── SVG DEFS ─────────────────────────────────────────────────────────────────
-function initDefs() {
-  const d = $('svg-defs');
-  let h = '<filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">' +
-          '<feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(0,0,0,0.1)"/></filter>';
+function defsSVG() {
+  let h = '';
   for (const [k, et] of Object.entries(ET)) {
-    h += `<marker id="arr-${k}" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto">` +
-         `<polygon points="0 0,12 4,0 8" fill="${et.color}"/></marker>`;
+    h += `<marker id="arr-${k}" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="8" refX="12" refY="4" orient="auto"><polygon points="0 0,12 4,0 8" fill="${et.color}"/></marker>`;
+    h += `<marker id="arrs-${k}" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="8" refX="0" refY="4" orient="auto"><polygon points="12 0,0 4,12 8" fill="${et.color}"/></marker>`;
   }
-  d.innerHTML = h;
+  return h;
 }
 
-// ─── RENDER ───────────────────────────────────────────────────────────────────
-function renderAll() { renderEdges(); renderNodes(); updateVP(); }
+// ─── RENDER (string templates; shared by the live canvas and exports) ─────────
+function zoneSVG(z, exp) {
+  const k = ZK[z.kind] || ZK.cde, c = k.color, sel = !exp && S.sel.has('z:'+z.id);
+  const title = k.short + (z.label ? ' · ' + z.label : '');
+  const tt = fitText(title, Math.max(20, z.w - 20), 11, 700);
+  const tabW = Math.min(textW(tt, 11, 700) + 18, z.w);
+  let s = `<g class="zone" data-k="z" data-id="${esc(z.id)}">`;
+  s += `<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="8" fill="${c}" fill-opacity="0.045" stroke="${c}" stroke-opacity="${sel?1:0.75}" stroke-width="${sel?2.5:1.5}" stroke-dasharray="8,5" pointer-events="none"/>`;
+  if (!exp) s += `<rect class="zgrab" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="8" fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke"/>`;
+  s += `<rect class="zgrab" x="${z.x}" y="${z.y}" width="${tabW}" height="22" rx="6" fill="${c}" pointer-events="all"/>`;
+  s += `<text x="${z.x+9}" y="${z.y+15}" font-size="11" font-weight="700" fill="#ffffff" pointer-events="none">${esc(tt)}</text>`;
+  if (!exp) s += `<title>${esc(k.name + (z.label ? ': ' + z.label : '') + (z.notes ? '\n' + z.notes : ''))}</title>`;
+  if (sel) s += `<rect class="zresize" data-part="resize" x="${z.x+z.w-7}" y="${z.y+z.h-7}" width="14" height="14" rx="3" fill="#ffffff" stroke="${c}" stroke-width="2"/>`;
+  return s + '</g>';
+}
+
+function edgeSVG(e, exp) {
+  const r = edgePath(e); if (!r) return '';
+  const et = ET[e.type] || ET.generic, tk = ET[e.type] ? e.type : 'generic';
+  const sel = !exp && S.sel.has('e:'+e.id);
+  let s = `<g class="edge" data-k="e" data-id="${esc(e.id)}">`;
+  if (!exp) s += `<path d="${r.d}" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke" style="cursor:pointer"/>`;
+  if (sel) s += `<path d="${r.d}" fill="none" stroke="#3b82f6" stroke-opacity="0.22" stroke-width="9" pointer-events="none"/>`;
+  s += `<path d="${r.d}" fill="none" stroke="${et.color}" stroke-width="${sel?3.5:2.5}" stroke-opacity="${sel?1:0.88}"${et.dash?` stroke-dasharray="${et.dash}"`:''} marker-end="url(#arr-${tk})"${e.bidir?` marker-start="url(#arrs-${tk})"`:''} pointer-events="none"/>`;
+  if (e.label) {
+    const w = textW(e.label, 10) + 12;
+    s += `<rect x="${r.mid.x-w/2}" y="${r.mid.y-9}" width="${w}" height="16" rx="3" fill="#ffffff" stroke="${sel?'#3b82f6':'#e2e8f0'}" stroke-width="1"/>`;
+    s += `<text x="${r.mid.x}" y="${r.mid.y+3}" text-anchor="middle" font-size="10" fill="#475569">${esc(e.label)}</text>`;
+  }
+  if (!exp) s += `<title>${esc(et.name + (e.label ? ': ' + e.label : '') + (e.cipher && e.type === 'encrypted' ? '\n' + e.cipher : '') + (e.sadType && e.type === 'sad' ? '\n' + SAD_TYPES[e.sadType] : '') + (e.notes ? '\n' + e.notes : ''))}</title>`;
+  return s + '</g>';
+}
+
+function nodeSVG(n, exp) {
+  const nt = NT[n.type] || NT.app_server, c = nt.color;
+  const sel = !exp && S.sel.has('n:'+n.id), hov = !exp && S.hoverNode === n.id;
+  const label = n.label || nt.label;
+  let s = `<g class="node${sel?' sel':''}" data-k="n" data-id="${esc(n.id)}" transform="translate(${n.x},${n.y})">`;
+  if (!exp) s += `<title>${esc(label + (n.notes ? '\n' + n.notes : ''))}</title><rect x="-8" y="-8" width="${NW+16}" height="${NH+16}" rx="10" fill="transparent" pointer-events="all"/>`;
+  s += `<rect x="2" y="3" width="${NW}" height="${NH}" rx="8" fill="#000000" fill-opacity="0.07"/>`;
+  s += `<rect width="${NW}" height="${NH}" rx="8" fill="#ffffff" stroke="${sel||hov?'#3b82f6':'#e2e8f0'}" stroke-width="${sel||hov?2:1.5}"/>`;
+  s += `<rect width="5" height="${NH}" rx="3" fill="${c}"/><rect x="3" width="2" height="${NH}" fill="${c}"/>`;
+  s += `<circle cx="31" cy="${NH/2}" r="16" fill="${c}" fill-opacity="0.13"/>`;
+  s += `<text x="31" y="${NH/2+6}" text-anchor="middle" font-size="17">${nt.emoji}</text>`;
+  let ls = 12; while (ls > 10.5 && textW(label, ls, 600) > 94) ls -= 0.5;
+  s += `<text x="88" y="${NH/2-5}" text-anchor="middle" font-size="${ls}" font-weight="600" fill="#1e293b">${esc(fitText(label, 94, ls, 600))}</text>`;
+  s += `<text x="88" y="${NH/2+12}" text-anchor="middle" font-size="9.5" fill="#94a3b8">${esc(fitText(nt.label, 92, 9.5, 400))}</text>`;
+  const sd = SD[n.stores];
+  if (sd && sd.short) {
+    const bw = textW(sd.short, 8.5, 700) + 12;
+    s += `<rect x="${NW-bw-6}" y="-7" width="${bw}" height="14" rx="7" fill="${sd.color}"/>`;
+    s += `<text x="${NW-6-bw/2}" y="3" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffffff">${esc(sd.short)}</text>`;
+  }
+  if (!exp) {
+    for (const [pk, pd] of Object.entries(PD))
+      s += `<circle class="port" data-port="${pk}" cx="${pd.px*NW+pd.bx}" cy="${pd.py*NH+pd.by}" r="6" fill="#ffffff" stroke="#3b82f6" stroke-width="2"/>`;
+    if (sel) s += `<rect x="-4" y="-4" width="${NW+8}" height="${NH+8}" rx="10" fill="none" stroke="#3b82f6" stroke-width="2" pointer-events="none"/>`;
+  }
+  return s + '</g>';
+}
+
+const sortedZones = () => [...S.zones].sort((a, b) => b.w*b.h - a.w*a.h); // big zones behind small ones
+
+function render() {
+  $('zones-layer').innerHTML = sortedZones().map(z => zoneSVG(z)).join('');
+  $('edges-layer').innerHTML = S.edges.map(e => edgeSVG(e)).join('');
+  $('nodes-layer').innerHTML = S.nodes.map(n => nodeSVG(n)).join('');
+  updateVP();
+}
 
 function updateVP() {
   $('viewport').setAttribute('transform', `translate(${S.pan.x},${S.pan.y}) scale(${S.zoom})`);
   $('zoomLbl').textContent = Math.round(S.zoom*100) + '%';
+  const w = $('canvas-wrap'), g = GRID*S.zoom;
+  w.style.backgroundSize = `${g}px ${g}px`;
+  w.style.backgroundPosition = `${S.pan.x - g/2}px ${S.pan.y - g/2}px`;
+  if (S.editing) positionEditor();
 }
 
-function renderNodes() {
-  const layer = $('nodes-layer');
-  const ids = new Set(S.nodes.map(n => n.id));
-  layer.querySelectorAll('.node').forEach(el => { if (!ids.has(el.dataset.id)) el.remove(); });
-  for (const node of S.nodes) {
-    let g = layer.querySelector(`.node[data-id="${node.id}"]`);
-    if (!g) { g = mkNodeEl(node); layer.appendChild(g); }
-    updNodeEl(g, node);
-  }
-}
-
-function mkNodeEl(node) {
-  const g = document.createElementNS(NS, 'g');
-  g.setAttribute('class', 'node');
-  g.dataset.id = node.id;
-
-  function mk(tag, attrs={}) {
-    const el = document.createElementNS(NS, tag);
-    for (const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
-    g.appendChild(el); return el;
-  }
-
-  mk('rect', { x:'-8', y:'-8', width:NW+16, height:NH+16, rx:'10',
-               fill:'transparent', 'pointer-events':'all', class:'node-hit' });
-  mk('rect', { x:'2', y:'3', width:NW, height:NH, rx:'8', fill:'rgba(0,0,0,0.07)' });
-  mk('rect', { width:NW, height:NH, rx:'8', fill:'#fff',
-               stroke:'#e2e8f0', 'stroke-width':'1.5', class:'node-body' });
-  mk('rect', { width:'5', height:NH, rx:'3', class:'node-accent' });
-  mk('rect', { x:'3', width:'2', height:NH, class:'node-accent-sq' });
-  mk('circle', { cx:'31', cy:NH/2, r:'16', class:'node-ic-bg' });
-  mk('text',   { x:'31', y:NH/2+7, 'text-anchor':'middle', 'font-size':'17',
-                 class:'node-ico', 'dominant-baseline':'auto' });
-  mk('text',   { x:'88', y:NH/2-6, 'text-anchor':'middle', 'font-size':'12',
-                 'font-weight':'600', fill:'#1e293b', class:'node-lbl' });
-  mk('text',   { x:'88', y:NH/2+11, 'text-anchor':'middle', 'font-size':'9.5',
-                 fill:'#94a3b8', class:'node-sub' });
-
-  for (const [pk, pd] of Object.entries(PD)) {
-    const p = mk('circle', {
-      cx: pd.px*NW+pd.bx, cy: pd.py*NH+pd.by, r:'6',
-      fill:'#fff', stroke:'#3b82f6', 'stroke-width':'2', class:'port'
-    });
-    p.dataset.port = pk;
-    p.addEventListener('mousedown', onPortDown);
-  }
-
-  mk('rect', { x:'-4', y:'-4', width:NW+8, height:NH+8, rx:'10',
-               fill:'none', stroke:'#3b82f6', 'stroke-width':'2',
-               display:'none', class:'sel-ring' });
-
-  g.addEventListener('mousedown', onNodeDown);
-  g.addEventListener('dblclick',  onNodeDbl);
-  g.addEventListener('contextmenu', onNodeCtx);
-  return g;
-}
-
-function updNodeEl(g, node) {
-  const nt = NT[node.type], c = nt.color;
-  g.setAttribute('transform', `translate(${node.x},${node.y})`);
-  g.querySelector('.node-accent').setAttribute('fill', c);
-  g.querySelector('.node-accent-sq').setAttribute('fill', c);
-  const icBg = g.querySelector('.node-ic-bg');
-  icBg.setAttribute('fill', c);
-  icBg.setAttribute('opacity', '0.13');
-  g.querySelector('.node-ico').textContent = nt.emoji;
-  g.querySelector('.node-lbl').textContent = node.label || nt.label;
-  g.querySelector('.node-sub').textContent = nt.label;
-  const sel = S.selected?.type==='node' && S.selected?.id===node.id;
-  g.querySelector('.sel-ring').setAttribute('display', sel ? '' : 'none');
-  const body = g.querySelector('.node-body');
-  body.setAttribute('stroke', sel ? '#3b82f6' : '#e2e8f0');
-  body.setAttribute('stroke-width', sel ? '2' : '1.5');
-}
-
-function renderEdges() {
-  const layer = $('edges-layer');
-  const ids = new Set(S.edges.map(e => e.id));
-  layer.querySelectorAll('.edge').forEach(el => { if (!ids.has(el.dataset.id)) el.remove(); });
-  for (const edge of S.edges) {
-    let g = layer.querySelector(`.edge[data-id="${edge.id}"]`);
-    if (!g) { g = mkEdgeEl(edge); layer.appendChild(g); }
-    updEdgeEl(g, edge);
-  }
-}
-
-function mkEdgeEl(edge) {
-  const g = document.createElementNS(NS, 'g');
-  g.setAttribute('class', 'edge');
-  g.dataset.id = edge.id;
-
-  function mk(tag, attrs={}) {
-    const el = document.createElementNS(NS, tag);
-    for (const [k,v] of Object.entries(attrs)) el.setAttribute(k, v);
-    g.appendChild(el); return el;
-  }
-
-  mk('path', { stroke:'transparent', 'stroke-width':'14', fill:'none',
-               cursor:'pointer', class:'edge-hit' });
-  mk('path', { 'stroke-width':'2.5', class:'edge-line' });
-  mk('rect', { rx:'3', fill:'#fff', stroke:'#e2e8f0', 'stroke-width':'1', class:'edge-lbg' });
-  mk('text', { 'text-anchor':'middle', 'font-size':'10', fill:'#475569', class:'edge-ltxt' });
-
-  g.addEventListener('mousedown', onEdgeDown);
-  g.addEventListener('contextmenu', onEdgeCtx);
-  return g;
-}
-
-function updEdgeEl(g, edge) {
-  const et = ET[edge.type||'generic'];
-  const d = edgePath(edge); if (!d) return;
-
-  const src = S.nodes.find(n => n.id===edge.sourceId);
-  const tgt = S.nodes.find(n => n.id===edge.targetId);
-  const p1  = portPos(src, edge.srcPort), p2 = portPos(tgt, edge.tgtPort);
-  const mid = orthMid(p1, p2, edge.srcPort, edge.tgtPort);
-
-  g.querySelector('.edge-hit').setAttribute('d', d);
-  const line = g.querySelector('.edge-line');
-  line.setAttribute('d', d);
-  line.setAttribute('stroke', et.color);
-  line.setAttribute('stroke-dasharray', et.dash||'');
-  line.setAttribute('marker-end', `url(#arr-${edge.type||'generic'})`);
-  const sel = S.selected?.type==='edge' && S.selected?.id===edge.id;
-  line.setAttribute('stroke-width', sel ? '3.5' : '2.5');
-  line.setAttribute('opacity', sel ? '1' : '0.88');
-
-  const lbl = edge.label||'';
-  const lbg = g.querySelector('.edge-lbg'), ltxt = g.querySelector('.edge-ltxt');
-  if (lbl) {
-    const w = lbl.length*6.2 + 12;
-    ltxt.setAttribute('x', mid.x); ltxt.setAttribute('y', mid.y+4); ltxt.textContent = lbl;
-    lbg.setAttribute('x', mid.x-w/2); lbg.setAttribute('y', mid.y-9);
-    lbg.setAttribute('width', w);     lbg.setAttribute('height', 14);
-    lbg.setAttribute('display', '');  ltxt.setAttribute('display', '');
-  } else {
-    lbg.setAttribute('display', 'none'); ltxt.setAttribute('display', 'none');
-  }
+function buildLegend() {
+  let h = `<h4 onclick="$('legend').classList.toggle('collapsed')"><span>Data Flow Types</span><span>▾</span></h4><div class="leg-body">`;
+  for (const et of Object.values(ET))
+    h += `<div class="leg-row"><div class="${et.dash?'leg-dash':'leg-line'}" style="${et.dash?'color':'background'}:${et.color}"></div>${et.icon} ${esc(et.name)}</div>`;
+  h += `<h4 class="sub">Boundaries</h4>`;
+  for (const zk of Object.values(ZK))
+    h += `<div class="leg-row"><div class="leg-zone" style="border-color:${zk.color};background:${zk.color}12"></div>${esc(zk.name)}</div>`;
+  $('legend').innerHTML = h + '</div>';
 }
 
 // ─── SIDEBAR ──────────────────────────────────────────────────────────────────
 function buildSidebar() {
-  let h = '';
+  let h = `<div class="cat-hdr">Boundaries</div>`;
+  for (const [k, zk] of Object.entries(ZK))
+    h += `<div class="sitem" draggable="true" data-type="zone:${k}" title="${esc(zk.name)}: click then click the canvas, or drag onto it"><div class="sitem-zone" style="border-color:${zk.color};background:${zk.color}14"></div><div class="sitem-lbl">${esc(zk.name)}</div></div>`;
   for (const cat of CATS) {
     const items = Object.entries(NT).filter(([,v]) => v.cat===cat);
-    if (!items.length) continue;
     h += `<div class="cat-hdr">${cat}</div>`;
-    for (const [k, nt] of items) {
-      h += `<div class="sitem" data-type="${k}" onclick="startPlace('${k}')">
-        <div class="sitem-ic" style="background:${nt.color}18">${nt.emoji}</div>
-        <div class="sitem-lbl">${nt.label}</div>
-      </div>`;
-    }
+    for (const [k, nt] of items)
+      h += `<div class="sitem" draggable="true" data-type="${k}" title="${esc(nt.label)}: click then click the canvas, or drag onto it"><div class="sitem-ic" style="background:${nt.color}18">${nt.emoji}</div><div class="sitem-lbl">${esc(nt.label)}</div></div>`;
   }
-  $('sidebar').innerHTML = h;
+  const sb = $('sidebar');
+  sb.innerHTML = h;
+  sb.querySelectorAll('.sitem').forEach(el => {
+    el.addEventListener('click', () => startPlace(el.dataset.type));
+    el.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/x-chdgen', el.dataset.type); ev.dataTransfer.effectAllowed = 'copy'; });
+  });
 }
 
+function placeLabel(type) { return type.startsWith('zone:') ? (ZK[type.slice(5)]||{}).name : NT[type].label; }
 function startPlace(type) {
-  if (S.placing===type) { cancelPlace(); return; }
-  S.placing = type; S.connectMode = false; S.connectFrom = null;
-  $('btnConnect').classList.remove('active');
-  document.querySelectorAll('.sitem').forEach(el => el.classList.remove('active'));
-  document.querySelector(`.sitem[data-type="${type}"]`)?.classList.add('active');
-  $('canvas-svg').classList.add('placing');
-  hint(`Click canvas to place ${NT[type].label} — Esc to cancel`);
+  if (S.placing === type) { cancelPlace(); return; }
+  exitConnect();
+  S.placing = type;
+  document.querySelectorAll('.sitem').forEach(el => el.classList.toggle('active', el.dataset.type === type));
+  svgEl().classList.add('placing');
+  hint(`Click the canvas to place ${placeLabel(type)} (Esc to stop)`);
 }
-
 function cancelPlace() {
   S.placing = null;
   document.querySelectorAll('.sitem').forEach(el => el.classList.remove('active'));
-  $('canvas-svg').classList.remove('placing');
+  svgEl().classList.remove('placing');
   hint();
 }
-
-// ─── PROPERTIES PANEL ─────────────────────────────────────────────────────────
-function showProps() {
-  const panel = $('props'), content = $('props-content'), hdr = $('props-hdr');
-  if (!S.selected) { panel.classList.remove('show'); return; }
-  panel.classList.add('show');
-
-  if (S.selected.type==='node') {
-    const node = S.nodes.find(n => n.id===S.selected.id); if (!node) return;
-    const nt = NT[node.type];
-    hdr.textContent = nt.label;
-    let h = `<div class="props-sect"><label>Label</label>
-      <input value="${esc(node.label||nt.label)}" onchange="updNode('label',this.value)"/>
-    </div><div class="props-sect"><label>Notes</label>
-      <textarea onchange="updNode('notes',this.value)">${esc(node.notes||'')}</textarea>
-    </div>`;
-    if (node.type==='chd_db')
-      h += `<div class="warn-badge">⚠️ Stores CHD — encrypt at rest (Req 3.5). Minimize data stored.</div>`;
-    if (node.type==='pos' || node.type==='card_reader')
-      h += `<div class="warn-badge">📋 POI device — PTS validation & tamper protection required (Req 9.9).</div>`;
-    if (node.type==='firewall')
-      h += `<div class="ok-badge">✅ Segment & restrict traffic per Req 1. Document all rules.</div>`;
-    if (node.type==='tokenization')
-      h += `<div class="ok-badge">✅ Tokenization reduces PCI scope. Confirm vault placement.</div>`;
-    if (node.type==='hsm')
-      h += `<div class="ok-badge">✅ HSM required for key management (Req 3.7). Use FIPS 140-2 validated device.</div>`;
-    content.innerHTML = h;
-  } else {
-    const edge = S.edges.find(e => e.id===S.selected.id); if (!edge) return;
-    hdr.textContent = 'Connection';
-    const opts = Object.entries(ET)
-      .map(([k,v]) => `<option value="${k}"${edge.type===k?' selected':''}>${v.label}</option>`)
-      .join('');
-    let h = `<div class="props-sect"><label>Flow Type</label>
-      <select onchange="updEdge('type',this.value)">${opts}</select>
-    </div><div class="props-sect"><label>Label</label>
-      <input value="${esc(edge.label||'')}" onchange="updEdge('label',this.value)" placeholder="e.g. PAN + CVV"/>
-    </div>`;
-    if (edge.type==='pan')
-      h += `<div class="warn-badge">🚨 Unencrypted PAN violates Req 4.2.1! Use TLS encryption or tokenize before transit.</div>`;
-    if (edge.type==='encrypted')
-      h += `<div class="ok-badge">✅ Use TLS 1.2+ with strong cipher suites (Req 4.2.1).</div>`;
-    if (edge.type==='tokenized')
-      h += `<div class="ok-badge">✅ Tokenized data is out of PCI scope if vault is properly segmented.</div>`;
-    content.innerHTML = h;
-  }
+function placeAt(type, pos) {
+  if (type.startsWith('zone:')) addZone(type.slice(5), pos.x - 20, pos.y - 11);
+  else addNode(type, pos.x - NW/2, pos.y - NH/2);
 }
 
-function updNode(k, v) {
-  const n = S.nodes.find(n => n.id===S.selected?.id);
-  if (n) { n[k] = v; renderNodes(); }
+// ─── HISTORY / CHANGE TRACKING ────────────────────────────────────────────────
+const snapshot = () => JSON.stringify({ nodes:S.nodes, edges:S.edges, zones:S.zones, meta:S.meta });
+function checkpoint() {
+  const s = snapshot();
+  if (S.undo[S.undo.length-1] !== s) S.undo.push(s);
+  if (S.undo.length > 150) S.undo.shift();
+  S.redo = [];
 }
-function updEdge(k, v) {
-  const e = S.edges.find(e => e.id===S.selected?.id);
-  if (e) { e[k] = v; renderEdges(); showProps(); }
+function restore(str) {
+  const d = JSON.parse(str);
+  S.nodes = d.nodes; S.edges = d.edges; S.zones = d.zones; S.meta = d.meta;
+  for (const k of [...S.sel]) if (!getObj(k)) S.sel.delete(k);
+  render(); markChanged(); renderPanel();
+}
+function undo() {
+  if (!S.undo.length) return;
+  S.redo.push(snapshot()); restore(S.undo.pop()); toast('Undone');
+}
+function redo() {
+  if (!S.redo.length) return;
+  S.undo.push(snapshot()); restore(S.redo.pop()); toast('Redone');
+}
+
+let _autosaveT = null;
+function markChanged() {
+  S.dirty = true;
+  S.checks = runChecks();
+  updateChrome();
+  clearTimeout(_autosaveT);
+  _autosaveT = setTimeout(autosave, 400);
+}
+function autosave() {
+  try {
+    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ app:'CHDgen', version:2, meta:S.meta, zones:S.zones, nodes:S.nodes, edges:S.edges, view:{pan:S.pan, zoom:S.zoom} }));
+    S.storageOk = true;
+  } catch { S.storageOk = false; }
+}
+
+function updateChrome() {
+  $('docTitle').textContent = S.meta.title || 'Untitled data flow diagram';
+  $('dirtyDot').textContent = S.dirty ? '● Unsaved' : '';
+  $('btnUndo').disabled = !S.undo.length;
+  $('btnRedo').disabled = !S.redo.length;
+  $('btnSnap').classList.toggle('active', S.snap);
+  const ne = S.checks.filter(f => f.sev==='error').length, nw = S.checks.filter(f => f.sev==='warn').length;
+  const ni = S.checks.length - ne - nw;
+  $('chkCount').innerHTML = ne ? `<span class="cnt err">${ne}</span>` : nw ? `<span class="cnt wrn">${nw}</span>` : `<span class="cnt ok">✓</span>`;
+  const parts = [];
+  if (ne) parts.push(`<span class="cnt err">${ne} issue${ne>1?'s':''}</span>`);
+  if (nw) parts.push(`<span class="cnt wrn">${nw} warning${nw>1?'s':''}</span>`);
+  if (!ne && !nw) parts.push(`<span class="cnt ok">No issues</span>`);
+  if (ni) parts.push(`<span>${ni} note${ni>1?'s':''}</span>`);
+  $('status').innerHTML = parts.join('');
+  if (S.tab === 'checks') renderChecks();
 }
 
 // ─── SELECTION ────────────────────────────────────────────────────────────────
-function select(type, id) {
-  S.selected = id ? {type, id} : null;
-  renderAll(); showProps();
+function setSel(keys) {
+  S.sel = new Set(keys);
+  render(); if (S.tab !== 'props' && keys.length) S.tab = 'props'; renderPanel();
+}
+function toggleSel(key) {
+  S.sel.has(key) ? S.sel.delete(key) : S.sel.add(key);
+  render(); renderPanel();
+}
+function selectAll() {
+  setSel([...S.nodes.map(n=>'n:'+n.id), ...S.edges.map(e=>'e:'+e.id), ...S.zones.map(z=>'z:'+z.id)]);
 }
 
-// ─── EVENT HANDLERS ───────────────────────────────────────────────────────────
-function onNodeDown(e) {
-  if (S.placing) return;
-  if (e.target.classList.contains('port')) return;
-  e.stopPropagation();
-  const nodeId = this.dataset.id;
+// ─── PANEL ────────────────────────────────────────────────────────────────────
+function setTab(t) {
+  S.tab = t;
+  $('tab-props').classList.toggle('on', t==='props');
+  $('tab-checks').classList.toggle('on', t==='checks');
+  if ($('panel').classList.contains('hide')) togglePanel(true);
+  renderPanel();
+}
+function togglePanel(force) {
+  const p = $('panel'), show = force === true ? true : p.classList.contains('hide');
+  p.classList.toggle('hide', !show);
+  $('btnPanel').classList.toggle('active', show);
+}
+function showDiagramProps() { setSel([]); setTab('props'); }
 
-  if (S.connectMode) {
-    const node = S.nodes.find(n => n.id===nodeId);
-    if (!S.connectFrom) {
-      S.connectFrom = {nodeId};
-      hint('Now click another component to connect');
-    } else if (S.connectFrom.nodeId !== nodeId) {
-      const src = S.nodes.find(n => n.id===S.connectFrom.nodeId);
-      const {sp, tp} = bestPorts(src, node);
-      addEdge(S.connectFrom.nodeId, nodeId, sp, tp);
-      S.connectFrom = null;
-      hint('Connect mode: click a component to start');
+const badge = t => t ? `<div class="${t[0]}-badge">${esc(t[1])}</div>` : '';
+
+function renderPanel() {
+  $('tab-props').classList.toggle('on', S.tab==='props');
+  $('tab-checks').classList.toggle('on', S.tab==='checks');
+  if (S.tab === 'checks') { renderChecks(); return; }
+  const c = $('panel-content');
+  if (S.sel.size === 0) { c.innerHTML = diagramPropsHTML(); return; }
+  if (S.sel.size > 1)   { c.innerHTML = multiPropsHTML(); return; }
+  const kind = singleKind(), o = single();
+  if (!o) { c.innerHTML = diagramPropsHTML(); return; }
+  c.innerHTML = kind==='n' ? nodePropsHTML(o) : kind==='e' ? edgePropsHTML(o) : zonePropsHTML(o);
+}
+
+const fld = (label, inner) => `<div class="props-sect"><label>${label}</label>${inner}</div>`;
+const inp = (field, val, ph, fn='setF') => `<input value="${esc(val)}" placeholder="${esc(ph||'')}" maxlength="200" oninput="${fn}('${field}',this.value,this)"/>`;
+const area = (field, val, ph, fn='setF') => `<textarea maxlength="2000" placeholder="${esc(ph||'')}" oninput="${fn}('${field}',this.value,this)">${esc(val)}</textarea>`;
+const sel = (field, opts, cur) => `<select onchange="setF('${field}',this.value,this,true)">${opts.map(([v,l]) => `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+
+function findingsFor(key) {
+  const fs = S.checks.filter(f => f.keys.includes(key));
+  if (!fs.length) return '';
+  return fs.map(f => `<div class="${f.sev==='error'?'err':f.sev==='warn'?'warn':'info'}-badge">${esc(f.msg)}${f.req?` <b>(${esc(f.req)})</b>`:''}</div>`).join('');
+}
+
+function diagramPropsHTML() {
+  const m = S.meta;
+  return `<div class="props-hdr">Diagram</div>
+  ${fld('Title', inp('title', m.title, 'e.g. E-commerce checkout', 'setMeta'))}
+  ${fld('Organization', inp('org', m.org, 'Company or business unit', 'setMeta'))}
+  <div class="props-sect row2"><div><label>Prepared by</label>${inp('author', m.author, 'Name', 'setMeta')}</div><div><label>Version</label>${inp('version', m.version, '1.0', 'setMeta')}</div></div>
+  ${fld('Last reviewed', `<input type="date" value="${esc(m.reviewed)}" onchange="setMeta('reviewed',this.value,this)"/>`)}
+  ${fld('Notes', area('notes', m.notes, 'Scope assumptions, assessor notes…', 'setMeta'))}
+  <div class="props-sect ro"><b>${S.nodes.length}</b> components, <b>${S.edges.length}</b> flows, <b>${S.zones.length}</b> boundaries</div>
+  <div class="info-badge">These details print in the title block of SVG, PNG and PDF exports. Req 1.2.4 expects the data-flow diagram to be kept current, so record when it was last reviewed.</div>`;
+}
+
+function nodePropsHTML(n) {
+  const nt = NT[n.type], z = zoneOf(n), key = 'n:'+n.id;
+  const typeOpts = [];
+  for (const cat of CATS) for (const [k, v] of Object.entries(NT)) if (v.cat === cat) typeOpts.push([k, `${cat}: ${v.label}`]);
+  const zoneTxt = z ? `<b>${esc(ZK[z.kind].name)}</b>${z.label ? ' · ' + esc(z.label) : ''}` : 'Not inside a boundary';
+  return `<div class="props-hdr">${esc(nt.label)}</div>
+  ${fld('Label', inp('label', n.label || nt.label, nt.label))}
+  ${fld('Component type', sel('type', typeOpts, n.type))}
+  ${fld('Account data at rest', sel('stores', Object.entries(SD).map(([k, v]) => [k, v.label]), n.stores || 'none'))}
+  <div class="props-sect"><label>Boundary</label><div class="ro">${zoneTxt}</div></div>
+  ${fld('Notes', area('notes', n.notes, 'OS, owner, data elements, retention…'))}
+  ${findingsFor(key)}${badge(STORE_TIPS[n.stores])}${badge(NODE_TIPS[n.type])}`;
+}
+
+function edgePropsHTML(e) {
+  const src = nodeById(e.sourceId), tgt = nodeById(e.targetId), key = 'e:'+e.id;
+  const nm = n => esc(n ? (n.label || NT[n.type].label) : '?');
+  const ports = Object.entries(PORT_NAMES);
+  let tip = EDGE_TIPS[e.type];
+  if (e.type === 'pan') tip = ['err', 'Cleartext PAN. Req 4.2.1 requires strong cryptography whenever PAN crosses open, public networks. Inside your network it is allowed but keeps every hop in scope, so encrypt or tokenize where you can.'];
+  return `<div class="props-hdr">Connection</div>
+  ${fld('Flow type', sel('type', Object.entries(ET).map(([k, v]) => [k, `${v.icon} ${v.name}`]), e.type))}
+  ${fld('Label', inp('label', e.label, 'e.g. PAN + expiry over TLS 1.2'))}
+  ${e.type === 'encrypted' ? cipherFieldHTML(e) : ''}
+  ${e.type === 'sad' ? fld('SAD element', sel('sadType', Object.entries(SAD_TYPES), e.sadType || '')) : ''}
+  <div class="props-sect"><label>Direction</label><div class="ro" style="margin-bottom:6px">${nm(src)} → ${nm(tgt)}</div>
+    <div class="btnrow"><button class="sbtn" onclick="reverseEdge()">⇄ Reverse</button></div>
+    <label class="chk" style="margin-top:7px"><input type="checkbox"${e.bidir?' checked':''} onchange="setF('bidir',this.checked,this,true)"/>Two-way flow</label></div>
+  <div class="props-sect row2"><div><label>Leaves from</label>${sel('srcPort', ports, e.srcPort)}</div><div><label>Arrives at</label>${sel('tgtPort', ports, e.tgtPort)}</div></div>
+  <div class="props-sect"><button class="sbtn" onclick="autoRoute()">Auto-pick sides</button></div>
+  ${fld('Notes', area('notes', e.notes, 'Protocol, port, data elements…'))}
+  ${findingsFor(key)}${badge(tip)}`;
+}
+
+function cipherFieldHTML(e) {
+  const c = e.cipher || '', known = CIPHERS.includes(c);
+  const opts = [['', 'Not specified'], ...CIPHERS.map(x => [x, x]), ['__custom', 'Custom…']];
+  const cur = !c ? '' : known ? c : '__custom';
+  let h = `<div class="props-sect"><label>Protocol / cipher suite</label><select onchange="setCipher(this.value,this)">${opts.map(([v, l]) => `<option value="${esc(v)}"${v===cur?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  if (cur === '__custom' || S._customCipher === e.id) h += `<input style="margin-top:5px" value="${esc(known ? '' : c)}" placeholder="e.g. TLS 1.2 · DHE-RSA-AES256-GCM-SHA384" maxlength="120" oninput="setF('cipher',this.value,this)"/>`;
+  return h + `</div>`;
+}
+function setCipher(v, el) {
+  const e = single(); if (!e) return;
+  checkpoint();
+  if (v === '__custom') { e.cipher = CIPHERS.includes(e.cipher) ? '' : (e.cipher || ''); S._customCipher = e.id; }
+  else e.cipher = v;
+  render(); markChanged(); renderPanel();
+  if (v === '__custom') { const i = $('panel-content').querySelector('.props-sect select + input'); if (i) i.focus(); }
+}
+function zonePropsHTML(z) {
+  const k = ZK[z.kind], inside = S.nodes.filter(n => zoneOf(n) === z).length;
+  const tips = {
+    cde: ['info', 'Everything that stores, processes or transmits account data, plus anything that can affect its security, belongs here. Confirm scope at least once every 12 months (Req 12.5.2).'],
+    connected: ['info', 'Connected-to and security-impacting systems (AD, logging, patching, jump hosts) are in scope even without account data.'],
+    oos: ['info', 'Out of scope only if segmentation really isolates it from the CDE. Segmentation controls need penetration testing (Req 11.4.5).'],
+    untrusted: ['info', 'Untrusted networks: NSCs must sit between them and the CDE (Req 1.4.1), and PAN crossing them needs strong cryptography (Req 4.2.1).'],
+    dmz: ['info', 'A DMZ limits inbound traffic to the services that need it (Req 1.4.2). A web server handling PAN in the DMZ is still part of the CDE.'],
+    tpsp: ['info', 'Service providers handling your account data: keep a list and written agreements, and monitor their PCI DSS status (Req 12.8.1 to 12.8.5).'],
+  };
+  return `<div class="props-hdr">Boundary</div>
+  ${fld('Kind', sel('kind', Object.entries(ZK).map(([k, v]) => [k, v.name]), z.kind))}
+  ${fld('Label', inp('label', z.label, 'e.g. Payments VLAN'))}
+  ${fld('Notes', area('notes', z.notes, 'Segmentation method, VLANs, ACLs…'))}
+  <div class="props-sect ro">${inside} component${inside===1?'':'s'} inside. Dragging the boundary moves them too; hold Alt to move it alone.</div>
+  ${findingsFor('z:'+z.id)}${badge(tips[z.kind])}`;
+}
+
+function multiPropsHTML() {
+  const nn = selKeys('n').length, ne = selKeys('e').length, nz = selKeys('z').length;
+  const parts = [nn && `${nn} component${nn>1?'s':''}`, ne && `${ne} flow${ne>1?'s':''}`, nz && `${nz} boundar${nz>1?'ies':'y'}`].filter(Boolean);
+  let h = `<div class="props-hdr">${S.sel.size} selected</div><div class="props-sect ro">${parts.join(', ')}</div>`;
+  if (nn >= 2) h += `<div class="props-sect"><label>Align</label><div class="btnrow">
+    <button class="sbtn" onclick="align('l')" title="Align left">⇤ Left</button><button class="sbtn" onclick="align('c')" title="Align centers">↔ Center</button><button class="sbtn" onclick="align('r')" title="Align right">⇥ Right</button>
+    <button class="sbtn" onclick="align('t')" title="Align top">⤒ Top</button><button class="sbtn" onclick="align('m')" title="Align middles">↕ Middle</button><button class="sbtn" onclick="align('b')" title="Align bottom">⤓ Bottom</button></div></div>`;
+  if (nn >= 3) h += `<div class="props-sect"><label>Distribute</label><div class="btnrow"><button class="sbtn" onclick="distribute('h')">Horizontally</button><button class="sbtn" onclick="distribute('v')">Vertically</button></div></div>`;
+  if (ne && !nn && !nz) h += fld('Flow type for all', `<select onchange="bulkEdgeType(this.value)"><option value="">Choose…</option>${Object.entries(ET).map(([k,v]) => `<option value="${k}">${v.icon} ${esc(v.name)}</option>`).join('')}</select>`);
+  if (nn && !ne && !nz) h += fld('Data at rest for all', `<select onchange="bulkStores(this.value)"><option value="">Choose…</option>${Object.entries(SD).map(([k,v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select>`);
+  h += `<div class="props-sect btnrow"><button class="sbtn" onclick="duplicateSel()">Duplicate</button><button class="sbtn danger" onclick="deleteSelected()">Delete</button></div>`;
+  return h;
+}
+
+// Field edits: one undo step per field per focus session.
+document.addEventListener('focusout', e => { if (e.target === S._ck) S._ck = null; });
+function setF(field, val, el, full) {
+  const o = single(); if (!o) return;
+  if (S._ck !== el) { checkpoint(); S._ck = el; }
+  o[field] = val;
+  render(); markChanged();
+  if (full) { S._ck = null; renderPanel(); }
+}
+function setMeta(field, val, el) {
+  if (S._ck !== el) { checkpoint(); S._ck = el; }
+  S.meta[field] = val; markChanged();
+}
+
+// ─── CHECKS ───────────────────────────────────────────────────────────────────
+const PUBLIC_TYPES = new Set(['cardholder','browser','mobile']);
+const NSC_TYPES = new Set(['firewall','waf']);
+function runChecks() {
+  const F = [], add = (sev, req, msg, keys) => F.push({ sev, req, msg, keys });
+  const zk = new Map(S.nodes.map(n => { const z = zoneOf(n); return [n.id, z ? z.kind : null]; }));
+  const nm = n => `"${n.label || NT[n.type].label}"`;
+  const isExternal = n => NT[n.type].cat === 'External' || zk.get(n.id) === 'tpsp';
+  const isPublic = n => zk.get(n.id) === 'untrusted' || (!zk.get(n.id) && PUBLIC_TYPES.has(n.type));
+  const storesAcct = n => ['pan_enc','pan_hashed','pan_clear','sad'].includes(n.stores);
+  const acctEdges = S.edges.filter(e => ACCT_EDGE.has(e.type));
+  const touches = n => storesAcct(n) || acctEdges.some(e => e.sourceId === n.id || e.targetId === n.id);
+  const hasCDE = S.zones.some(z => z.kind === 'cde');
+  const has = t => S.nodes.some(n => n.type === t);
+
+  // Flows
+  for (const e of S.edges) {
+    const a = nodeById(e.sourceId), b = nodeById(e.targetId); if (!a || !b) continue;
+    const key = 'e:'+e.id, ka = zk.get(a.id), kb = zk.get(b.id);
+    if (e.type === 'pan') {
+      if (isPublic(a) || isPublic(b) || isExternal(a) || isExternal(b))
+        add('error', '4.2.1', `Cleartext PAN between ${nm(a)} and ${nm(b)} likely crosses an open, public network. Use strong cryptography.`, [key]);
+      else
+        add('warn', '4.2.1', `Cleartext PAN from ${nm(a)} to ${nm(b)}. Allowed internally, but it keeps every hop in scope. Encrypt or tokenize if you can.`, [key]);
     }
+    if (e.type === 'sad' && (STORAGE_TYPES.has(b.type) || (e.bidir && STORAGE_TYPES.has(a.type)))) {
+      const st = STORAGE_TYPES.has(b.type) ? b : a;
+      add('error', '3.3.1', `Critical: SAD${e.sadType ? ' (' + SAD_TYPES[e.sadType] + ')' : ''} flows into storage component ${nm(st)}. SAD must never be stored after authorization.`, [key, 'n:'+st.id]);
+    }
+    if (e.type === 'encrypted' && e.cipher && WEAK_CIPHER.test(e.cipher))
+      add('warn', '4.2.1', `${nm(a)} → ${nm(b)} uses "${e.cipher}", which is not strong cryptography. Use TLS 1.2+ with strong cipher suites.`, [key]);
+    const nsc = NSC_TYPES.has(a.type) || NSC_TYPES.has(b.type);
+    if (!nsc && ((isPublic(a) && kb === 'cde') || (isPublic(b) && ka === 'cde'))) {
+      const inner = ka === 'cde' ? a : b;
+      add('error', storesAcct(inner) ? '1.4.1, 1.4.4' : '1.3.1, 1.4.1', `${nm(a)} → ${nm(b)} connects an untrusted network straight into the CDE. Route it through a firewall or WAF.`, [key]);
+    }
+    if (!nsc && ((ka === 'oos' && kb === 'cde') || (kb === 'oos' && ka === 'cde')))
+      add('warn', '1.3, 11.4.5', `${nm(a)} → ${nm(b)} links an out-of-scope zone directly to the CDE, which undermines segmentation.`, [key]);
+    if (ACCT_EDGE.has(e.type) && (ka === 'oos' || kb === 'oos'))
+      add('error', '12.5.2', `${ET[e.type].name} flow touches an out-of-scope zone. A system receiving account data cannot be out of scope.`, [key]);
+  }
+
+  // Components
+  for (const n of S.nodes) {
+    const key = 'n:'+n.id, k = zk.get(n.id);
+    if (n.stores === 'pan_clear') add('error', '3.5.1', `${nm(n)} stores PAN in cleartext.`, [key]);
+    if (n.stores === 'sad' && n.type !== 'iss_bank') add('error', '3.3.1', `${nm(n)} stores sensitive authentication data. SAD must not be kept after authorization.`, [key]);
+    if (k === 'oos' && storesAcct(n)) add('error', '12.5.2', `${nm(n)} stores account data but sits in an out-of-scope zone.`, [key]);
+    if (hasCDE && touches(n) && k !== 'cde' && k !== 'oos' && !isPublic(n) && !isExternal(n))
+      add('warn', '12.5.2', `${nm(n)} handles account data but is outside the CDE boundary.`, [key]);
+    if (!S.edges.some(e => e.sourceId === n.id || e.targetId === n.id))
+      add('info', '1.2.4', `${nm(n)} has no data flows. Connect it or remove it.`, [key]);
+  }
+  const encStores = S.nodes.filter(n => n.stores === 'pan_enc');
+  if (encStores.length && !has('hsm'))
+    add('warn', '3.6.1, 3.7', `PAN is stored encrypted but no key-management component (HSM or KMS) is shown. Add where keys live.`, encStores.map(n => 'n:'+n.id));
+
+  // Environment-level
+  const publicWeb = S.nodes.filter(n => ['web_server','api_server','app_server','load_balancer','payment_app'].includes(n.type) &&
+    S.edges.some(e => { const o = e.sourceId === n.id ? nodeById(e.targetId) : e.targetId === n.id ? nodeById(e.sourceId) : null; return o && isPublic(o); }));
+  if (publicWeb.length && !has('waf'))
+    add('warn', '6.4.2', `Public-facing web application with no WAF or other automated attack protection shown.`, publicWeb.map(n => 'n:'+n.id));
+  const payPage = acctEdges.filter(e => { const a = nodeById(e.sourceId), b = nodeById(e.targetId);
+    return a && b && ((a.type === 'browser' && b.type === 'web_server') || (b.type === 'browser' && a.type === 'web_server')); });
+  if (payPage.length)
+    add('info', '6.4.3, 11.6.1', `A browser sends card data to your web server: manage payment-page scripts and monitor the page for tampering.`, payPage.map(e => 'e:'+e.id));
+  const poi = S.nodes.filter(n => ['pos','card_reader','kiosk','p2pe'].includes(n.type));
+  if (poi.length)
+    add('info', '9.5.1', `${poi.length} card-reading device${poi.length>1?'s':''}: keep an inventory and inspect for tampering and substitution.`, poi.map(n => 'n:'+n.id));
+  if (!hasCDE && (acctEdges.length || S.nodes.some(storesAcct)))
+    add('info', '1.2.4, 12.5.2', `No CDE boundary drawn. Add one from the Boundaries palette so scope is explicit and these checks can test it.`, []);
+  const oosZ = S.zones.filter(z => z.kind === 'oos');
+  if (hasCDE && oosZ.length)
+    add('info', '11.4.5', `Segmentation is used to reduce scope. Pen-test the segmentation controls at least every 12 months and after changes.`, oosZ.map(z => 'z:'+z.id));
+  if (hasCDE && !has('log_server'))
+    add('info', '10.3.3', `No central log server shown for CDE audit logs.`, []);
+  const generic = S.edges.filter(e => e.type === 'generic');
+  if (generic.length)
+    add('info', '1.2.4', `${generic.length} flow${generic.length>1?'s are':' is'} still "Generic". Classify ${generic.length>1?'them':'it'} so the diagram shows what data moves.`, generic.map(e => 'e:'+e.id));
+  for (const z of S.zones) if (!S.nodes.some(n => zoneOf(n) === z))
+    add('info', '', `Boundary "${z.label || ZK[z.kind].short}" is empty.`, ['z:'+z.id]);
+
+  const rank = { error:0, warn:1, info:2 };
+  return F.sort((a, b) => rank[a.sev] - rank[b.sev]);
+}
+
+function renderChecks() {
+  const c = $('panel-content');
+  if (!S.nodes.length) { c.innerHTML = `<div class="empty">Add components and flows to see scope and compliance checks.</div>`; return; }
+  const icon = { error:'!', warn:'!', info:'i' };
+  let h = `<div class="props-hdr">Scope &amp; compliance checks</div>`;
+  if (!S.checks.length) h += `<div class="empty">No issues found by the built-in rules.</div>`;
+  h += S.checks.map((f, i) => `<div class="find" onclick="focusFinding(${i})"><div class="sev ${f.sev}">${icon[f.sev]}</div><div>${esc(f.msg)}${f.req?`<br><span class="req">Req ${esc(f.req)}</span>`:''}</div></div>`).join('');
+  h += `<div class="empty" style="font-size:10.5px">Heuristic checks against PCI DSS v4.0.1 based only on what is drawn. They support, but don't replace, a QSA or ISA scoping review.</div>`;
+  c.innerHTML = h;
+}
+function focusFinding(i) {
+  const f = S.checks[i]; if (!f || !f.keys.length) return;
+  S.sel = new Set(f.keys.filter(k => getObj(k)));
+  render();
+  centerOn([...S.sel]);
+}
+
+// ─── INLINE LABEL EDITOR ──────────────────────────────────────────────────────
+function openEditor(kind, id) {
+  const o = getObj(kind+':'+id); if (!o) return;
+  S.editing = { kind, id };
+  const ed = $('inline-ed');
+  ed.value = kind==='n' ? (o.label || NT[o.type].label) : (o.label || '');
+  ed.placeholder = kind==='e' ? 'Flow label' : kind==='z' ? 'Boundary label' : '';
+  ed.style.display = 'block';
+  positionEditor();
+  ed.focus(); ed.select();
+}
+function positionEditor() {
+  const ed = $('inline-ed'), E = S.editing; if (!E) return;
+  const o = getObj(E.kind+':'+E.id); if (!o) { closeEditor(); return; }
+  let wx, wy, w = 170, left = false;
+  if (E.kind === 'n') { wx = o.x + 88; wy = o.y + NH/2 - 9; }
+  else if (E.kind === 'e') { const r = edgePath(o); if (!r) return; wx = r.mid.x; wy = r.mid.y; }
+  else { wx = o.x; wy = o.y + 11; left = true; w = 200; }
+  const sx = wx*S.zoom + S.pan.x, sy = wy*S.zoom + S.pan.y;
+  ed.style.width = w + 'px';
+  ed.style.left = (left ? sx : sx - w/2) + 'px';
+  ed.style.top = (sy - 14) + 'px';
+}
+function commitEditor() {
+  const E = S.editing; if (!E) return;
+  const o = getObj(E.kind+':'+E.id), v = $('inline-ed').value.trim();
+  closeEditor();
+  if (!o) return;
+  const nv = E.kind==='n' && v === NT[o.type].label ? '' : v;
+  if ((o.label || '') !== nv) { checkpoint(); o.label = nv; render(); markChanged(); renderPanel(); }
+}
+function closeEditor() { S.editing = null; const ed = $('inline-ed'); ed.style.display = 'none'; ed.blur(); }
+$('inline-ed').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); commitEditor(); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeEditor(); }
+});
+$('inline-ed').addEventListener('blur', () => { if (S.editing) commitEditor(); });
+
+// ─── POINTER INTERACTION ──────────────────────────────────────────────────────
+const svg = svgEl();
+svg.addEventListener('pointerdown', e => {
+  hideCtx();
+  if (S.editing) commitEditor();
+  if (e.button === 2) return;
+  const pos = svgCoord(e.clientX, e.clientY);
+  if (e.button === 1 || (e.button === 0 && S.space)) { e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {} startPan(e, false); return; }
+  if (e.button !== 0) return;
+  if (S.placing) { placeAt(S.placing, pos); return; }
+
+  const el = e.target.closest('[data-k]'), portEl = e.target.closest('.port');
+  try { svg.setPointerCapture(e.pointerId); } catch {}
+  if (!el) {
+    if (e.shiftKey) startMarquee(pos, true); else startPan(e, true);
     return;
   }
+  const k = el.dataset.k, id = el.dataset.id, key = k+':'+id;
+  if (portEl && k === 'n' && !S.connectMode) { startPortConnect(id, portEl.dataset.port); return; }
+  const part = e.target.closest('[data-part]')?.dataset.part;
 
-  select('node', nodeId);
+  // Double-click detection (DOM is re-rendered on select, so native dblclick is unreliable)
+  const now = Date.now();
+  if (S.lastDown && S.lastDown.key === key && now - S.lastDown.t < 400 && part !== 'resize') {
+    S.lastDown = null; setTimeout(() => openEditor(k, id), 0); return;
+  }
+  S.lastDown = { key, t:now };
+
+  if (k === 'n' && S.connectMode) { clickConnect(id); return; }
+  const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+  if (k === 'e') { additive ? toggleSel(key) : setSel([key]); return; }
+  if (k === 'z' && part === 'resize') { setSel([key]); startResize(id, pos); return; }
+  if (additive) { toggleSel(key); if (!S.sel.has(key)) return; }
+  else if (!S.sel.has(key)) setSel([key]);
+  startDrag(key, pos, e.altKey);
+});
+
+svg.addEventListener('pointermove', e => {
+  const D = S.drag; if (!D) return;
   const pos = svgCoord(e.clientX, e.clientY);
-  const node = S.nodes.find(n => n.id===nodeId);
-  S.dragging = {nodeId, mx:pos.x, my:pos.y, ox:node.x, oy:node.y};
-}
+  if (D.type === 'pan') {
+    const dx = e.clientX - D.mx, dy = e.clientY - D.my;
+    if (!D.moved && Math.hypot(dx, dy) > 3) { D.moved = true; svg.classList.add('panning'); }
+    if (D.moved) { S.pan.x = D.opx + dx; S.pan.y = D.opy + dy; updateVP(); }
+  } else if (D.type === 'move') {
+    const dx = pos.x - D.start.x, dy = pos.y - D.start.y;
+    if (!D.moved) { if (Math.hypot(dx, dy)*S.zoom < 3) return; D.moved = true; checkpoint(); }
+    const p = D.primary, nx = snapV(p.ox + dx) - p.ox, ny = snapV(p.oy + dy) - p.oy;
+    for (const it of D.items) { it.o.x = it.ox + nx; it.o.y = it.oy + ny; }
+    render();
+  } else if (D.type === 'resize') {
+    if (!D.moved) { D.moved = true; checkpoint(); }
+    D.z.w = Math.max(132, snapV(D.ow + pos.x - D.start.x));
+    D.z.h = Math.max(66, snapV(D.oh + pos.y - D.start.y));
+    render();
+  } else if (D.type === 'connect') {
+    const rb = $('rubber-band');
+    rb.setAttribute('x2', pos.x); rb.setAttribute('y2', pos.y);
+    const t = nodeAt(pos.x, pos.y, D.from);
+    const hid = t ? t.id : null;
+    if (hid !== S.hoverNode) { S.hoverNode = hid; $('nodes-layer').innerHTML = S.nodes.map(n => nodeSVG(n)).join(''); }
+  } else if (D.type === 'marquee') {
+    D.cur = pos; D.moved = true;
+    const m = $('marquee'), x = Math.min(D.start.x, pos.x), y = Math.min(D.start.y, pos.y);
+    m.setAttribute('x', x); m.setAttribute('y', y);
+    m.setAttribute('width', Math.abs(pos.x - D.start.x)); m.setAttribute('height', Math.abs(pos.y - D.start.y));
+    m.style.display = '';
+  }
+});
 
-function onPortDown(e) {
-  e.stopPropagation(); e.preventDefault();
-  const g = this.closest('.node'), nodeId = g.dataset.id, port = this.dataset.port;
-  const node = S.nodes.find(n => n.id===nodeId);
-  const pp = portPos(node, port);
-  S.connectFrom = {nodeId, port, x:pp.x, y:pp.y};
-  const rb = $('rubber-band');
-  rb.setAttribute('x1', pp.x); rb.setAttribute('y1', pp.y);
-  rb.setAttribute('x2', pp.x); rb.setAttribute('y2', pp.y);
-  rb.style.display = '';
-}
-
-function onEdgeDown(e) {
-  if (S.placing) return;
-  e.stopPropagation();
-  select('edge', this.dataset.id);
-}
-
-function onNodeCtx(e) {
-  e.preventDefault(); e.stopPropagation();
-  const id = this.dataset.id; select('node', id);
-  showCtx(e.clientX, e.clientY, {type:'node', id});
-}
-
-function onEdgeCtx(e) {
-  e.preventDefault(); e.stopPropagation();
-  const id = this.dataset.id; select('edge', id);
-  showCtx(e.clientX, e.clientY, {type:'edge', id});
-}
-
-function onNodeDbl(e) {
-  e.stopPropagation();
-  const id = this.dataset.id;
-  const node = S.nodes.find(n => n.id===id); if (!node) return;
-  const nt = NT[node.type];
-  const v = prompt('Edit label:', node.label||nt.label);
-  if (v !== null) { node.label = v.trim()||nt.label; renderNodes(); showProps(); }
-}
-
-// ─── CANVAS EVENTS ────────────────────────────────────────────────────────────
-$('canvas-svg').addEventListener('mousedown', e => {
-  const tgt = e.target;
-  if (tgt.id==='canvas-bg' || tgt===$('viewport') || tgt===$('canvas-svg')) {
-    if (S.placing) {
-      const pos = svgCoord(e.clientX, e.clientY);
-      addNode(S.placing, pos.x-NW/2, pos.y-NH/2);
-      return;
+function endPointer(e) {
+  const D = S.drag; if (!D) return;
+  S.drag = null;
+  svg.classList.remove('panning');
+  if (D.type === 'pan') { if (!D.moved && D.clear) setSel([]); }
+  else if (D.type === 'move' || D.type === 'resize') { if (D.moved) { markChanged(); renderPanel(); } }
+  else if (D.type === 'connect') {
+    $('rubber-band').style.display = 'none'; document.body.classList.remove('connecting');
+    S.hoverNode = null;
+    if (e && e.type === 'pointerup') {
+      const pos = svgCoord(e.clientX, e.clientY), tgt = nodeAt(pos.x, pos.y, D.from);
+      if (tgt) addEdge(D.from, tgt.id, D.port, closestPort(tgt, pos.x, pos.y)); else render();
+    } else render();
+  } else if (D.type === 'marquee') {
+    $('marquee').style.display = 'none';
+    if (D.moved) {
+      const x1 = Math.min(D.start.x, D.cur.x), y1 = Math.min(D.start.y, D.cur.y), x2 = Math.max(D.start.x, D.cur.x), y2 = Math.max(D.start.y, D.cur.y);
+      const keys = D.additive ? new Set(S.sel) : new Set();
+      for (const n of S.nodes) if (n.x < x2 && n.x+NW > x1 && n.y < y2 && n.y+NH > y1) keys.add('n:'+n.id);
+      for (const z of S.zones) if (z.x >= x1 && z.x+z.w <= x2 && z.y >= y1 && z.y+z.h <= y2) keys.add('z:'+z.id);
+      for (const ed of S.edges) if (keys.has('n:'+ed.sourceId) && keys.has('n:'+ed.targetId)) keys.add('e:'+ed.id);
+      setSel([...keys]);
     }
-    S.panning = {mx:e.clientX, my:e.clientY, opx:S.pan.x, opy:S.pan.y};
-    select(null, null);
   }
-});
+}
+svg.addEventListener('pointerup', endPointer);
+svg.addEventListener('pointercancel', endPointer);
 
-$('canvas-svg').addEventListener('mousemove', e => {
-  if (S.dragging) {
-    const pos  = svgCoord(e.clientX, e.clientY);
-    const node = S.nodes.find(n => n.id===S.dragging.nodeId); if (!node) return;
-    node.x = S.dragging.ox + (pos.x - S.dragging.mx);
-    node.y = S.dragging.oy + (pos.y - S.dragging.my);
-    // Fast update: only move the node group and its edges
-    const g = $('nodes-layer').querySelector(`.node[data-id="${node.id}"]`);
-    if (g) g.setAttribute('transform', `translate(${node.x},${node.y})`);
-    S.edges.filter(e => e.sourceId===node.id || e.targetId===node.id).forEach(edge => {
-      const eg = $('edges-layer').querySelector(`.edge[data-id="${edge.id}"]`);
-      if (eg) updEdgeEl(eg, edge);
-    });
-  } else if (S.connectFrom && !S.connectMode) {
-    const pos = svgCoord(e.clientX, e.clientY);
-    $('rubber-band').setAttribute('x2', pos.x);
-    $('rubber-band').setAttribute('y2', pos.y);
-  } else if (S.panning) {
-    S.pan.x = S.panning.opx + (e.clientX - S.panning.mx);
-    S.pan.y = S.panning.opy + (e.clientY - S.panning.my);
-    updateVP();
-  }
-});
-
-$('canvas-svg').addEventListener('mouseup', e => {
-  if (S.connectFrom && !S.connectMode) {
-    const pos = svgCoord(e.clientX, e.clientY);
-    const tgt = nodeAt(pos.x, pos.y, S.connectFrom.nodeId);
-    if (tgt) {
-      const sp = S.connectFrom.port ||
-                 closestPort(S.nodes.find(n => n.id===S.connectFrom.nodeId), pos.x, pos.y);
-      const tp = closestPort(tgt, pos.x, pos.y);
-      addEdge(S.connectFrom.nodeId, tgt.id, sp, tp);
+function startPan(e, clear) { S.drag = { type:'pan', mx:e.clientX, my:e.clientY, opx:S.pan.x, opy:S.pan.y, moved:false, clear }; }
+function startMarquee(pos, additive) { S.drag = { type:'marquee', start:pos, cur:pos, moved:false, additive }; }
+function startResize(id, pos) { const z = zoneById(id); S.drag = { type:'resize', z, start:pos, ow:z.w, oh:z.h, moved:false }; }
+function startPortConnect(nodeId, port) {
+  const node = nodeById(nodeId), pp = portPos(node, port), rb = $('rubber-band');
+  rb.setAttribute('x1', pp.x); rb.setAttribute('y1', pp.y); rb.setAttribute('x2', pp.x); rb.setAttribute('y2', pp.y);
+  rb.style.display = ''; document.body.classList.add('connecting');
+  S.drag = { type:'connect', from:nodeId, port };
+}
+function startDrag(key, pos, alt) {
+  const objs = new Set();
+  for (const k of S.sel) { if (k[0] !== 'e') { const o = getObj(k); if (o) objs.add(o); } }
+  if (!alt) {
+    for (const k of selKeys('z')) {
+      const z = getObj(k); if (!z) continue;
+      for (const n of S.nodes) if (inRect(n.x+NW/2, n.y+NH/2, z)) objs.add(n);
+      for (const z2 of S.zones) if (z2 !== z && z2.x >= z.x && z2.y >= z.y && z2.x+z2.w <= z.x+z.w && z2.y+z2.h <= z.y+z.h) objs.add(z2);
     }
-    $('rubber-band').style.display = 'none';
-    S.connectFrom = null;
   }
-  S.dragging = null; S.panning = null;
-});
+  const items = [...objs].map(o => ({ o, ox:o.x, oy:o.y }));
+  const primaryObj = getObj(key);
+  S.drag = { type:'move', start:pos, items, primary: items.find(i => i.o === primaryObj) || items[0], moved:false };
+}
+function clickConnect(id) {
+  if (!S.connectFrom) { S.connectFrom = id; S.hoverNode = id; render(); hint('Now click the component that receives the data'); return; }
+  if (S.connectFrom === id) return;
+  const src = nodeById(S.connectFrom), tgt = nodeById(id), { sp, tp } = bestPorts(src, tgt);
+  S.connectFrom = null; S.hoverNode = null;
+  addEdge(src.id, tgt.id, sp, tp);
+  hint('Connect mode: click a component to start a connection (Esc to stop)');
+}
 
-$('canvas-svg').addEventListener('contextmenu', e => e.preventDefault());
-
-$('canvas-svg').addEventListener('wheel', e => {
+// Context menu
+svg.addEventListener('contextmenu', e => {
   e.preventDefault();
-  const r  = $('canvas-svg').getBoundingClientRect();
-  const mx = e.clientX - r.left, my = e.clientY - r.top;
-  const f  = e.deltaY < 0 ? 1.12 : 0.88;
-  const nz = Math.max(0.15, Math.min(4, S.zoom * f));
-  S.pan.x  = mx - (mx - S.pan.x) * (nz/S.zoom);
-  S.pan.y  = my - (my - S.pan.y) * (nz/S.zoom);
-  S.zoom   = nz;
-  updateVP();
-}, {passive:false});
-
-document.addEventListener('keydown', e => {
-  if (e.key==='Escape') {
-    cancelPlace();
-    S.connectMode = false; S.connectFrom = null;
-    $('btnConnect').classList.remove('active');
-    $('rubber-band').style.display = 'none';
-    hint();
-  }
-  if ((e.key==='Delete'||e.key==='Backspace') && !e.target.matches('input,textarea,select')) {
-    deleteSelected();
-  }
+  const el = e.target.closest('[data-k]');
+  const pos = svgCoord(e.clientX, e.clientY);
+  if (el) {
+    const key = el.dataset.k + ':' + el.dataset.id;
+    if (!S.sel.has(key)) setSel([key]);
+    showCtx(e.clientX, e.clientY, key, pos);
+  } else showCtx(e.clientX, e.clientY, null, pos);
 });
-
-document.addEventListener('mousedown', e => {
-  if (!$('ctx-menu').contains(e.target)) hideCtx();
-});
-
-// ─── CONTEXT MENU ─────────────────────────────────────────────────────────────
-function showCtx(x, y, tgt) {
-  S.ctxTarget = tgt;
+function showCtx(x, y, key, pos) {
+  S.ctx = { key, pos };
+  const items = [];
+  if (key) {
+    const k = key[0];
+    if (S.sel.size === 1) items.push(['✏️', 'Edit label', 'Enter', `ctxRun('edit')`]);
+    if (k === 'e' && S.sel.size === 1) items.push(['⇄', 'Reverse direction', '', `ctxRun('reverse')`]);
+    items.push(['⧉', 'Duplicate', 'Ctrl+D', `ctxRun('dup')`], ['⎘', 'Copy', 'Ctrl+C', `ctxRun('copy')`]);
+    items.push('-', ['🗑', 'Delete', 'Del', `ctxRun('del')`, 'danger']);
+  } else {
+    if (S.clip) items.push(['📋', 'Paste here', 'Ctrl+V', `ctxRun('paste')`]);
+    items.push(['▣', 'Select all', 'Ctrl+A', `ctxRun('all')`], ['⊡', 'Fit view', 'F', `ctxRun('fit')`]);
+  }
   const m = $('ctx-menu');
-  m.style.display = ''; m.style.left = x+'px'; m.style.top = y+'px';
+  m.innerHTML = items.map(it => it === '-' ? '<div class="cx-sep"></div>' :
+    `<div class="cx-item${it[4]?' '+it[4]:''}" onclick="${it[3]}"><span>${it[0]}</span>${it[1]}<span class="kb">${it[2]}</span></div>`).join('');
+  m.style.display = 'block';
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 6) + 'px';
+  m.style.top = Math.min(y, innerHeight - r.height - 6) + 'px';
 }
-function hideCtx() { $('ctx-menu').style.display = 'none'; S.ctxTarget = null; }
-function ctxEdit() {
-  hideCtx();
-  if (S.ctxTarget?.type==='node') {
-    const node = S.nodes.find(n => n.id===S.ctxTarget.id); if (!node) return;
-    const v = prompt('Edit label:', node.label||NT[node.type].label);
-    if (v !== null) { node.label = v.trim()||NT[node.type].label; renderNodes(); showProps(); }
+function hideCtx() { $('ctx-menu').style.display = 'none'; }
+function ctxRun(a) {
+  const c = S.ctx; hideCtx();
+  if (a === 'edit' && c.key) openEditor(c.key[0], c.key.slice(2));
+  else if (a === 'reverse') reverseEdge();
+  else if (a === 'dup') duplicateSel();
+  else if (a === 'copy') copySel();
+  else if (a === 'del') deleteSelected();
+  else if (a === 'paste') paste(c.pos);
+  else if (a === 'all') selectAll();
+  else if (a === 'fit') fitView();
+}
+document.addEventListener('mousedown', e => { if (!$('ctx-menu').contains(e.target)) hideCtx(); });
+
+// Wheel zoom (pinch on trackpads arrives as ctrl+wheel)
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const f = Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.0025));
+  zoomAt(mx, my, S.zoom * f);
+}, { passive:false });
+function zoomAt(mx, my, nz) {
+  nz = Math.max(0.15, Math.min(4, nz));
+  S.pan.x = mx - (mx - S.pan.x) * (nz / S.zoom);
+  S.pan.y = my - (my - S.pan.y) * (nz / S.zoom);
+  S.zoom = nz; updateVP();
+}
+function zoomCenter(f) { const r = svg.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, S.zoom * f); }
+function zoomIn() { zoomCenter(1.2); }
+function zoomOut() { zoomCenter(1/1.2); }
+
+// Drag from palette / drop JSON files
+const wrap = $('canvas-wrap');
+wrap.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; wrap.classList.add('drop-over'); });
+wrap.addEventListener('dragleave', e => { if (e.target === wrap || !wrap.contains(e.relatedTarget)) wrap.classList.remove('drop-over'); });
+wrap.addEventListener('drop', e => {
+  e.preventDefault(); wrap.classList.remove('drop-over');
+  const t = e.dataTransfer.getData('text/x-chdgen');
+  if (t) { cancelPlace(); placeAt(t, svgCoord(e.clientX, e.clientY)); return; }
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) readDiagramFile(f);
+});
+
+// ─── KEYBOARD ─────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (modalOpen()) { if (e.key === 'Escape') closeModal(); return; }
+  const inField = e.target.matches('input,textarea,select,[contenteditable]');
+  const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
+  if (e.key === 'Escape') {
+    if (inField) { e.target.blur(); return; }
+    hideCtx(); cancelPlace(); exitConnect();
+    if (S.drag) endPointer(null);
+    if (S.sel.size) setSel([]);
+    return;
   }
-}
-function ctxDelete() { hideCtx(); if (S.ctxTarget) remove(S.ctxTarget.type, S.ctxTarget.id); }
+  if (inField) return;
+  if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && key === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && key === 's') { e.preventDefault(); saveDiagram(); return; }
+  if (mod && key === 'o') { e.preventDefault(); loadDiagram(); return; }
+  if (mod && key === 'a') { e.preventDefault(); selectAll(); return; }
+  if (mod && key === 'c') { copySel(); return; }
+  if (mod && key === 'x') { if (copySel()) deleteSelected(); return; }
+  if (mod && key === 'v') { e.preventDefault(); paste(); return; }
+  if (mod && key === 'd') { e.preventDefault(); duplicateSel(); return; }
+  if (mod) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); return; }
+  if (e.key.startsWith('Arrow')) {
+    if (!S.sel.size) return;
+    e.preventDefault();
+    const st = e.shiftKey ? GRID : (S.snap ? SNAP : 1);
+    nudge(e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0, e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0);
+    return;
+  }
+  if (e.key === 'Enter' || e.key === 'F2') { if (S.sel.size === 1) { e.preventDefault(); const k = [...S.sel][0]; openEditor(k[0], k.slice(2)); } return; }
+  if (e.key === ' ') { e.preventDefault(); if (!S.space) { S.space = true; svg.classList.add('panmode'); } return; }
+  if (key === 'c') toggleConnectMode();
+  else if (key === 'f') fitView();
+  else if (key === 'g') toggleSnap();
+  else if (key === 'n') showNarrative();
+  else if (e.key === '+' || e.key === '=') zoomIn();
+  else if (e.key === '-' || e.key === '_') zoomOut();
+  else if (e.key === '0') { const r = svg.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 1); }
+  else if (e.key === '?') showHelp();
+});
+document.addEventListener('keyup', e => { if (e.key === ' ') { S.space = false; svg.classList.remove('panmode'); } });
+window.addEventListener('blur', () => { S.space = false; svg.classList.remove('panmode'); });
 
 // ─── ACTIONS ──────────────────────────────────────────────────────────────────
 function addNode(type, x, y) {
+  checkpoint();
   const id = mkId('n');
-  S.nodes.push({id, type, x, y, label:'', notes:''});
-  renderAll(); select('node', id);
+  S.nodes.push({ id, type, x:snapV(x), y:snapV(y), label:'', notes:'', stores: DEFAULT_STORES[type] || 'none' });
+  markChanged(); setSel(['n:'+id]);
   toast(`${NT[type].emoji} ${NT[type].label} added`);
 }
-
+function addZone(kind, x, y) {
+  checkpoint();
+  const id = mkId('z');
+  S.zones.push({ id, kind, x:snapV(x), y:snapV(y), w:374, h:242, label:'', notes:'' });
+  markChanged(); setSel(['z:'+id]);
+  cancelPlace();
+  toast(`${ZK[kind].name} boundary added. Drag its corner to resize.`);
+}
 function addEdge(sid, tid, sp, tp) {
-  if (S.edges.find(e => e.sourceId===sid && e.targetId===tid && e.srcPort===sp && e.tgtPort===tp)) return;
+  if (sid === tid) return;
+  if (S.edges.find(e => e.sourceId===sid && e.targetId===tid && e.srcPort===sp && e.tgtPort===tp)) { toast('That connection already exists'); render(); return; }
+  checkpoint();
   const id = mkId('e');
-  S.edges.push({id, sourceId:sid, targetId:tid, srcPort:sp, tgtPort:tp, type:'generic', label:''});
-  renderAll(); select('edge', id);
-  toast('Connection created — set flow type in Properties ➜');
+  S.edges.push({ id, sourceId:sid, targetId:tid, srcPort:sp, tgtPort:tp, type:'generic', label:'', bidir:false, notes:'', cipher:'', sadType:'' });
+  markChanged(); setTab('props'); setSel(['e:'+id]);
+  toast('Connection created. Set its flow type in Properties.');
 }
-
-function remove(type, id) {
-  if (type==='node') {
-    S.nodes = S.nodes.filter(n => n.id!==id);
-    S.edges = S.edges.filter(e => e.sourceId!==id && e.targetId!==id);
-  } else {
-    S.edges = S.edges.filter(e => e.id!==id);
+function deleteSelected() {
+  if (!S.sel.size) return;
+  checkpoint();
+  const nodeIds = new Set(selKeys('n').map(k => k.slice(2)));
+  const edgeIds = new Set(selKeys('e').map(k => k.slice(2)));
+  const zoneIds = new Set(selKeys('z').map(k => k.slice(2)));
+  S.nodes = S.nodes.filter(n => !nodeIds.has(n.id));
+  S.edges = S.edges.filter(e => !edgeIds.has(e.id) && !nodeIds.has(e.sourceId) && !nodeIds.has(e.targetId));
+  S.zones = S.zones.filter(z => !zoneIds.has(z.id));
+  markChanged(); setSel([]);
+}
+function reverseEdge() {
+  const e = single(); if (!e || singleKind() !== 'e') return;
+  checkpoint();
+  [e.sourceId, e.targetId] = [e.targetId, e.sourceId];
+  [e.srcPort, e.tgtPort] = [e.tgtPort, e.srcPort];
+  render(); markChanged(); renderPanel();
+}
+function autoRoute() {
+  const e = single(); if (!e || singleKind() !== 'e') return;
+  const { sp, tp } = bestPorts(nodeById(e.sourceId), nodeById(e.targetId));
+  checkpoint(); e.srcPort = sp; e.tgtPort = tp;
+  render(); markChanged(); renderPanel();
+}
+function bulkEdgeType(t) { if (!t) return; checkpoint(); for (const k of selKeys('e')) getObj(k).type = t; render(); markChanged(); renderPanel(); }
+function bulkStores(t) { if (!t) return; checkpoint(); for (const k of selKeys('n')) getObj(k).stores = t; render(); markChanged(); renderPanel(); }
+function nudge(dx, dy) {
+  const now = Date.now();
+  if (now - S.lastNudge > 800) checkpoint();
+  S.lastNudge = now;
+  for (const k of S.sel) { if (k[0] === 'e') continue; const o = getObj(k); o.x += dx; o.y += dy; }
+  render(); markChanged();
+}
+function align(m) {
+  const ns = selKeys('n').map(getObj); if (ns.length < 2) return;
+  checkpoint();
+  const xs = ns.map(n => n.x), ys = ns.map(n => n.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  for (const n of ns) {
+    if (m === 'l') n.x = minX; if (m === 'r') n.x = maxX; if (m === 'c') n.x = snapV((minX+maxX)/2);
+    if (m === 't') n.y = minY; if (m === 'b') n.y = maxY; if (m === 'm') n.y = snapV((minY+maxY)/2);
   }
-  S.selected = null; renderAll(); showProps();
+  render(); markChanged();
 }
-
-function deleteSelected() { if (S.selected) remove(S.selected.type, S.selected.id); }
+function distribute(axis) {
+  const ns = selKeys('n').map(getObj); if (ns.length < 3) return;
+  checkpoint();
+  const a = axis === 'h' ? 'x' : 'y';
+  ns.sort((p, q) => p[a] - q[a]);
+  const first = ns[0][a], step = (ns[ns.length-1][a] - first) / (ns.length - 1);
+  ns.forEach((n, i) => { n[a] = snapV(first + step*i); });
+  render(); markChanged();
+}
 
 function toggleConnectMode() {
-  S.connectMode = !S.connectMode; S.placing = null; S.connectFrom = null; cancelPlace();
-  $('btnConnect').classList.toggle('active', S.connectMode);
-  hint(S.connectMode ? 'Connect mode: click a component to start a connection' : undefined);
-}
-
-function newDiagram() {
-  if (S.nodes.length && !confirm('Clear canvas and start a new diagram?')) return;
-  S.nodes=[]; S.edges=[]; S.selected=null; S.pan={x:0,y:0}; S.zoom=1;
-  S.nid=1; S.eid=1;
-  renderAll(); showProps(); hint();
-}
-
-function fitView() {
-  if (!S.nodes.length) return;
-  const pad=60, r=$('canvas-svg').getBoundingClientRect();
-  let mnx=Infinity, mny=Infinity, mxx=-Infinity, mxy=-Infinity;
-  for (const n of S.nodes) {
-    mnx=Math.min(mnx,n.x); mny=Math.min(mny,n.y);
-    mxx=Math.max(mxx,n.x+NW); mxy=Math.max(mxy,n.y+NH);
+  const on = !S.connectMode;
+  cancelPlace(); exitConnect();
+  if (on) {
+    S.connectMode = true; $('btnConnect').classList.add('active'); document.body.classList.add('connecting');
+    hint('Connect mode: click the component the data leaves from (Esc to stop)');
   }
-  const dw=mxx-mnx+pad*2, dh=mxy-mny+pad*2;
-  S.zoom = Math.min(r.width/dw, r.height/dh, 2);
-  S.pan.x = (r.width  - dw*S.zoom)/2 + pad*S.zoom - mnx*S.zoom;
-  S.pan.y = (r.height - dh*S.zoom)/2 + pad*S.zoom - mny*S.zoom;
+}
+function exitConnect() {
+  S.connectMode = false; S.connectFrom = null;
+  if (S.hoverNode) { S.hoverNode = null; render(); }
+  $('btnConnect').classList.remove('active'); document.body.classList.remove('connecting');
+  if (!S.placing) hint();
+}
+function toggleSnap() { S.snap = !S.snap; updateChrome(); toast(S.snap ? 'Snap to grid on' : 'Snap to grid off'); }
+
+// Clipboard (internal to this page)
+function copySel() {
+  const nodeIds = new Set(selKeys('n').map(k => k.slice(2)));
+  const nodes = S.nodes.filter(n => nodeIds.has(n.id));
+  const zones = selKeys('z').map(getObj);
+  if (!nodes.length && !zones.length) return false;
+  const edges = S.edges.filter(e => nodeIds.has(e.sourceId) && nodeIds.has(e.targetId));
+  S.clip = JSON.parse(JSON.stringify({ nodes, edges, zones }));
+  S.pasteN = 0;
+  toast(`Copied ${nodes.length + zones.length} item${nodes.length + zones.length > 1 ? 's' : ''}`);
+  return true;
+}
+function paste(at) {
+  if (!S.clip) return;
+  checkpoint();
+  const C = JSON.parse(JSON.stringify(S.clip));
+  let dx, dy;
+  const all = [...C.nodes, ...C.zones];
+  if (at) { const mx = Math.min(...all.map(o => o.x)), my = Math.min(...all.map(o => o.y)); dx = snapV(at.x - mx); dy = snapV(at.y - my); }
+  else { S.pasteN++; dx = dy = GRID * S.pasteN; }
+  const map = {}, keys = [];
+  for (const n of C.nodes) { map[n.id] = mkId('n'); n.id = map[n.id]; n.x += dx; n.y += dy; S.nodes.push(n); keys.push('n:'+n.id); }
+  for (const z of C.zones) { z.id = mkId('z'); z.x += dx; z.y += dy; S.zones.push(z); keys.push('z:'+z.id); }
+  for (const e of C.edges) { e.id = mkId('e'); e.sourceId = map[e.sourceId]; e.targetId = map[e.targetId]; S.edges.push(e); keys.push('e:'+e.id); }
+  markChanged(); setSel(keys);
+}
+function duplicateSel() {
+  const keep = S.clip, keepN = S.pasteN;
+  if (!copySel()) return;
+  S.pasteN = 0; paste();
+  S.clip = keep; S.pasteN = keepN;
+}
+
+// ─── VIEW ─────────────────────────────────────────────────────────────────────
+function bounds(keys) {
+  let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
+  const grow = (x1, y1, x2, y2) => { mnx = Math.min(mnx, x1); mny = Math.min(mny, y1); mxx = Math.max(mxx, x2); mxy = Math.max(mxy, y2); };
+  const nodes = keys ? keys.filter(k => k[0]==='n').map(getObj) : S.nodes;
+  const zones = keys ? keys.filter(k => k[0]==='z').map(getObj) : S.zones;
+  const edges = keys ? keys.filter(k => k[0]==='e').map(getObj) : S.edges;
+  for (const n of nodes) if (n) grow(n.x - 8, n.y - 10, n.x + NW + 8, n.y + NH + 8);
+  for (const z of zones) if (z) grow(z.x, z.y, z.x + z.w, z.y + z.h);
+  for (const e of edges) {
+    if (!e) continue;
+    const r = edgePath(e); if (!r) continue;
+    const pts = r.d.match(/-?[\d.]+,-?[\d.]+/g).map(p => p.split(',').map(Number));
+    for (const [x, y] of pts) grow(x, y, x, y);
+    if (e.label) { const w = textW(e.label, 10) + 12; grow(r.mid.x - w/2, r.mid.y - 9, r.mid.x + w/2, r.mid.y + 7); }
+  }
+  return mnx === Infinity ? null : { x:mnx, y:mny, w:mxx - mnx, h:mxy - mny };
+}
+function fitView() {
+  const b = bounds(); if (!b) return;
+  const pad = 50, r = svg.getBoundingClientRect();
+  S.zoom = Math.max(0.15, Math.min(r.width / (b.w + pad*2), r.height / (b.h + pad*2), 1.5));
+  S.pan.x = r.width/2 - (b.x + b.w/2) * S.zoom;
+  S.pan.y = r.height/2 - (b.y + b.h/2) * S.zoom;
+  updateVP();
+}
+function centerOn(keys) {
+  const b = bounds(keys); if (!b) return;
+  const r = svg.getBoundingClientRect();
+  if (b.w * S.zoom > r.width - 80 || b.h * S.zoom > r.height - 80) S.zoom = Math.max(0.15, Math.min((r.width - 80) / b.w, (r.height - 80) / b.h, 1.5));
+  S.pan.x = r.width/2 - (b.x + b.w/2) * S.zoom;
+  S.pan.y = r.height/2 - (b.y + b.h/2) * S.zoom;
   updateVP();
 }
 
-function zoomIn()  { S.zoom = Math.min(4, S.zoom*1.2);   updateVP(); }
-function zoomOut() { S.zoom = Math.max(0.15, S.zoom/1.2); updateVP(); }
-
-// ─── SAVE / LOAD ──────────────────────────────────────────────────────────────
-function saveDiagram() {
-  const data = JSON.stringify({nodes:S.nodes, edges:S.edges, pan:S.pan, zoom:S.zoom}, null, 2);
-  const a = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(new Blob([data], {type:'application/json'})),
-    download: 'chd-diagram.json'
-  });
-  a.click();
-  toast('Diagram saved ✓');
+// ─── NEW / SAVE / LOAD ────────────────────────────────────────────────────────
+function newDiagram() {
+  const go = () => {
+    checkpoint();
+    S.nodes = []; S.edges = []; S.zones = []; S.meta = blankMeta(); S.sel.clear();
+    S.nid = S.eid = S.zid = 1;
+    const r = svg.getBoundingClientRect(); S.zoom = 1; S.pan = { x:r.width/2 - 300, y:r.height/2 - 150 };
+    render(); markChanged(); S.dirty = false; updateChrome(); renderPanel();
+    toast('New diagram. Undo (Ctrl+Z) brings the old one back.');
+  };
+  if (S.nodes.length || S.zones.length) confirmModal('Start a new diagram?', S.dirty ? 'This diagram has changes that are not saved to a file. You can still undo right after.' : 'The canvas will be cleared. You can undo right after.', 'Start new', go, S.dirty);
+  else go();
 }
 
-function loadDiagram() { $('file-input').click(); }
+function slug(s) { return (String(s || 'chd-diagram').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'chd-diagram').slice(0, 60); }
+// When hosted as a claude.ai artifact, files go through the viewer's downloads capability;
+// opened as a plain HTML file, a normal download link is used.
+let hostDownloads = null;
+try { window.claude?.use?.('downloads').then(d => { hostDownloads = d; }).catch(() => {}); } catch {}
+function download(name, blob, okMsg) {
+  if (hostDownloads) {
+    hostDownloads.save({ filename:name, data:blob })
+      .then(() => toast(okMsg))
+      .catch(err => { if (err?.code !== 'declined') toast('Could not save the file here. Open the HTML file directly in your browser.'); });
+    return;
+  }
+  const href = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = href; a.download = name; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 4000);
+  toast(okMsg);
+}
 
-function onFileLoad(e) {
-  const file = e.target.files[0]; if (!file) return;
+function saveDiagram() {
+  const data = JSON.stringify({ app:'CHDgen', version:2, savedAt:new Date().toISOString(), meta:S.meta, zones:S.zones, nodes:S.nodes, edges:S.edges, view:{ pan:S.pan, zoom:S.zoom } }, null, 2);
+  download(slug(S.meta.title) + '.json', new Blob([data], { type:'application/json' }), 'Diagram saved ✓');
+  S.dirty = false; updateChrome();
+}
+
+function loadDiagram() {
+  const go = () => $('file-input').click();
+  if (S.dirty && (S.nodes.length || S.zones.length)) confirmModal('Open another diagram?', 'This diagram has changes that are not saved to a file. Opening a file replaces it (you can undo).', 'Open file', go, true);
+  else go();
+}
+function onFileLoad(e) { const f = e.target.files[0]; e.target.value = ''; if (f) readDiagramFile(f); }
+function readDiagramFile(file) {
+  if (file.size > 5e6) { toast('That file is too large to be a CHDgen diagram'); return; }
   const reader = new FileReader();
   reader.onload = ev => {
-    try {
-      const data = JSON.parse(ev.target.result);
-      S.nodes = data.nodes || [];
-      S.edges = data.edges || [];
-      S.pan   = data.pan  || {x:0, y:0};
-      S.zoom  = data.zoom || 1;
-      S.nid   = Math.max(...S.nodes.map(n => parseInt(n.id.slice(1))||0), 0) + 1;
-      S.eid   = Math.max(...S.edges.map(e => parseInt(e.id.slice(1))||0), 0) + 1;
-      S.selected = null;
-      renderAll(); showProps();
-      toast('Diagram loaded ✓');
-    } catch { toast('Failed to load — invalid file'); }
+    let res;
+    try { res = sanitize(JSON.parse(ev.target.result)); }
+    catch (err) { modal('Could not open file', `<p>${esc(file.name)} is not a valid CHDgen diagram.</p><p style="color:#64748b">${esc(err.message || '')}</p>`, [{ label:'OK', cls:'primary' }]); return; }
+    checkpoint();
+    applyDoc(res.doc);
+    S.dirty = false; updateChrome();
+    fitView();
+    if (res.warnings.length) modal('Opened with some fixes', `<p>${esc(file.name)} loaded, but some items needed attention:</p><ul>${res.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>`, [{ label:'OK', cls:'primary' }]);
+    else toast('Diagram loaded ✓');
   };
+  reader.onerror = () => toast('Could not read that file');
   reader.readAsText(file);
-  e.target.value = '';
+}
+function applyDoc(d) {
+  S.nodes = d.nodes; S.edges = d.edges; S.zones = d.zones; S.meta = d.meta;
+  const maxId = (arr, p) => Math.max(0, ...arr.map(o => { const m = new RegExp('^' + p + '(\\d+)$').exec(o.id); return m ? +m[1] : 0; })) + 1;
+  S.nid = maxId(S.nodes, 'n'); S.eid = maxId(S.edges, 'e'); S.zid = maxId(S.zones, 'z');
+  S.sel.clear();
+  render(); markChanged(); renderPanel();
 }
 
-// ─── EXPORT ───────────────────────────────────────────────────────────────────
-function getCleanSVG() {
-  const orig = $('canvas-svg');
-  const cl   = orig.cloneNode(true);
-  const bg   = document.createElementNS(NS,'rect');
-  bg.setAttribute('width','100%'); bg.setAttribute('height','100%'); bg.setAttribute('fill','#f8fafc');
-  cl.insertBefore(bg, cl.firstChild);
-  cl.querySelectorAll('#rubber-band,.port,.sel-ring,.node-hit,.edge-hit').forEach(el => el.remove());
-  const r = orig.getBoundingClientRect();
-  cl.setAttribute('width', r.width); cl.setAttribute('height', r.height);
+// Validate and normalise any loaded JSON (files and autosave) before it reaches the renderer.
+function sanitize(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Expected a JSON object with "nodes" and "edges".');
+  if (!Array.isArray(raw.nodes)) throw new Error('Missing "nodes" list.');
+  const W = [];
+  const str = (v, max=500) => typeof v === 'string' ? v.slice(0, max) : (typeof v === 'number' ? String(v) : '');
+  const num = (v, d=0) => { const n = Number(v); return Number.isFinite(n) ? Math.max(-1e6, Math.min(1e6, n)) : d; };
+  const okId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+  const used = new Set();
+  const fresh = p => { let i = 1; while (used.has(p + 'x' + i)) i++; used.add(p + 'x' + i); return p + 'x' + i; };
+  const takeId = (v, p) => { if (okId(v) && !used.has(v)) { used.add(v); return v; } return fresh(p); };
 
-  // Compute content bounds, set viewBox and matching width/height so the SVG's
-  // intrinsic size equals the diagram content (no letterboxing, 1:1 scale).
-  // Strip the live pan/zoom transform — viewBox handles framing for exports.
-  let expW = r.width, expH = r.height;
-  if (S.nodes.length) {
-    const pad = 50;
-    let mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity;
-    for (const n of S.nodes) {
-      mnx = Math.min(mnx, n.x);      mny = Math.min(mny, n.y);
-      mxx = Math.max(mxx, n.x + NW); mxy = Math.max(mxy, n.y + NH);
-    }
-    expW = mxx - mnx + pad * 2;
-    expH = mxy - mny + pad * 2;
-    cl.setAttribute('viewBox', `${mnx-pad} ${mny-pad} ${expW} ${expH}`);
-    cl.setAttribute('width',  expW);
-    cl.setAttribute('height', expH);
-    const vp = cl.querySelector('#viewport');
-    if (vp) vp.setAttribute('transform', '');
+  const nodes = [], idMap = {};
+  let badType = 0;
+  for (const n of raw.nodes) {
+    if (!n || typeof n !== 'object') continue;
+    if (!NT[n.type]) { badType++; continue; }
+    const id = takeId(n.id, 'n');
+    if (okId(n.id) && !(n.id in idMap)) idMap[n.id] = id;
+    nodes.push({ id, type:n.type, x:num(n.x), y:num(n.y), label:str(n.label, 200), notes:str(n.notes, 2000),
+      stores: SD[n.stores] ? n.stores : (n.stores === undefined && DEFAULT_STORES[n.type] && raw.version !== 2 ? DEFAULT_STORES[n.type] : 'none') });
+  }
+  if (badType) W.push(`${badType} component${badType>1?'s':''} with an unknown type ${badType>1?'were':'was'} skipped.`);
+  if (nodes.length > 2000) { nodes.length = 2000; W.push('Only the first 2,000 components were loaded.'); }
+
+  const zones = [];
+  for (const z of Array.isArray(raw.zones) ? raw.zones : []) {
+    if (!z || typeof z !== 'object') continue;
+    if (!ZK[z.kind]) { W.push(`A boundary of unknown kind "${str(z.kind, 30)}" was loaded as a CDE boundary.`); }
+    zones.push({ id:takeId(z.id, 'z'), kind: ZK[z.kind] ? z.kind : 'cde', x:num(z.x), y:num(z.y), w:Math.max(132, num(z.w, 374)), h:Math.max(66, num(z.h, 242)), label:str(z.label, 200), notes:str(z.notes, 2000) });
   }
 
-  return { svgStr: new XMLSerializer().serializeToString(cl), w: expW, h: expH };
+  const edges = [], byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  let dropped = 0, badEdgeType = 0;
+  for (const e of Array.isArray(raw.edges) ? raw.edges : []) {
+    if (!e || typeof e !== 'object') { dropped++; continue; }
+    const s = idMap[e.sourceId], t = idMap[e.targetId];
+    if (!s || !t || s === t) { dropped++; continue; }
+    let sp = PD[e.srcPort] ? e.srcPort : null, tp = PD[e.tgtPort] ? e.tgtPort : null;
+    if (!sp || !tp) { const b = bestPorts(byId[s], byId[t]); sp = sp || b.sp; tp = tp || b.tp; }
+    if (e.type !== undefined && !ET[e.type]) badEdgeType++;
+    edges.push({ id:takeId(e.id, 'e'), sourceId:s, targetId:t, srcPort:sp, tgtPort:tp, type: ET[e.type] ? e.type : 'generic', label:str(e.label, 200), bidir: e.bidir === true, notes:str(e.notes, 2000),
+      cipher:str(e.cipher, 120), sadType: SAD_TYPES[e.sadType] !== undefined ? e.sadType : '' });
+  }
+  if (dropped) W.push(`${dropped} connection${dropped>1?'s':''} pointing at missing components ${dropped>1?'were':'was'} removed.`);
+  if (badEdgeType) W.push(`${badEdgeType} connection${badEdgeType>1?'s':''} with an unknown flow type ${badEdgeType>1?'were':'was'} set to Generic.`);
+
+  const m = raw.meta && typeof raw.meta === 'object' ? raw.meta : {};
+  const meta = blankMeta();
+  for (const k of ['title','org','author','version','reviewed','notes']) if (m[k] !== undefined) meta[k] = str(m[k], k === 'notes' ? 2000 : 200);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.reviewed)) meta.reviewed = '';
+  meta.narrative = str(m.narrative, 20000);
+  meta.history = (Array.isArray(m.history) ? m.history : []).filter(h => h && typeof h === 'object').slice(0, 200)
+    .map(h => ({ version:str(h.version, 40), date: /^\d{4}-\d{2}-\d{2}$/.test(h.date) ? h.date : '', notes:str(h.notes, 1000) }));
+  return { doc:{ nodes, edges, zones, meta }, warnings:W };
+}
+
+window.addEventListener('beforeunload', e => {
+  autosave();
+  if (S.dirty && !S.storageOk) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ─── EXPORT (title block + legend built into the image) ───────────────────────
+function legendSVG(x0, y0, maxW) {
+  const items = [];
+  const usedE = Object.keys(ET).filter(k => S.edges.some(e => e.type === k));
+  const usedZ = Object.keys(ZK).filter(k => S.zones.some(z => z.kind === k));
+  const usedS = Object.keys(SD).filter(k => k !== 'none' && S.nodes.some(n => n.stores === k));
+  for (const k of usedE) items.push({ w:34 + textW(ET[k].name, 10.5), draw:(x, y) => {
+    const et = ET[k];
+    return `<line x1="${x}" y1="${y}" x2="${x+22}" y2="${y}" stroke="${et.color}" stroke-width="2.5"${et.dash?` stroke-dasharray="${et.dash}"`:''}/><polygon points="${x+20},${y-4} ${x+28},${y} ${x+20},${y+4}" fill="${et.color}"/><text x="${x+34}" y="${y+3.5}" font-size="10.5" fill="#334155">${esc(et.name)}</text>`; } });
+  for (const k of usedZ) items.push({ w:34 + textW(ZK[k].name, 10.5), draw:(x, y) =>
+    `<rect x="${x}" y="${y-6}" width="26" height="12" rx="2" fill="${ZK[k].color}" fill-opacity="0.08" stroke="${ZK[k].color}" stroke-width="1.5" stroke-dasharray="4,3"/><text x="${x+34}" y="${y+3.5}" font-size="10.5" fill="#334155">${esc(ZK[k].name)}</text>` });
+  for (const k of usedS) { const sd = SD[k], bw = textW(sd.short, 8.5, 700) + 12;
+    items.push({ w:bw + 8 + textW('stored at rest', 10.5), draw:(x, y) =>
+      `<rect x="${x}" y="${y-7}" width="${bw}" height="14" rx="7" fill="${sd.color}"/><text x="${x+bw/2}" y="${y+3}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffffff">${esc(sd.short)}</text><text x="${x+bw+8}" y="${y+3.5}" font-size="10.5" fill="#334155">stored at rest</text>` }); }
+  if (!items.length) return { svg:'', h:0 };
+  let s = `<text x="${x0}" y="${y0+10}" font-size="10" font-weight="700" fill="#64748b" letter-spacing="0.5">LEGEND</text>`;
+  let x = x0, y = y0 + 30;
+  for (const it of items) {
+    if (x > x0 && x + it.w > x0 + maxW) { x = x0; y += 22; }
+    s += it.draw(x, y);
+    x += it.w + 26;
+  }
+  return { svg:s, h:y - y0 + 14 };
+}
+
+function buildExport() {
+  const b = bounds();
+  if (!b) return null;
+  const pad = 30, cw = b.w + pad*2, ch = b.h + pad*2;
+  const M = 24, W = Math.ceil(Math.max(cw + M*2, 760)), headH = 70;
+  const leg = legendSVG(M, 0, W - M*2);
+  const legTop = headH + ch + 22;
+  const notesLines = S.meta.notes ? [fitText(S.meta.notes.replace(/\s+/g, ' '), W - M*2, 10)] : [];
+  const H = Math.ceil(legTop + leg.h + (leg.h ? 18 : 0) + notesLines.length*16 + 30);
+  const m = S.meta;
+  const sub = [m.org, m.author && 'Prepared by ' + m.author, m.version && 'Version ' + m.version,
+    m.reviewed ? 'Last reviewed ' + m.reviewed : null].filter(Boolean).join('   |   ');
+  const ox = M + (W - M*2 - cw)/2 + pad - b.x, oy = headH + pad - b.y;
+  const today = new Date().toISOString().slice(0, 10);
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${esc(FONT)}">`;
+  s += `<defs>${defsSVG()}</defs><rect width="${W}" height="${H}" fill="#ffffff"/>`;
+  s += `<text x="${M}" y="32" font-size="18" font-weight="700" fill="#0f172a">${esc(fitText(m.title || 'Cardholder data flow diagram', W - M*2 - 230, 18, 700))}</text>`;
+  if (sub) s += `<text x="${M}" y="52" font-size="11" fill="#475569">${esc(fitText(sub, W - M*2 - 230, 11))}</text>`;
+  s += `<text x="${W-M}" y="30" text-anchor="end" font-size="11" font-weight="700" fill="#dc2626">Account data-flow diagram</text>`;
+  s += `<text x="${W-M}" y="47" text-anchor="end" font-size="10" fill="#64748b">PCI DSS v4.0.1 · Req 1.2.4</text>`;
+  s += `<line x1="${M}" y1="${headH-8}" x2="${W-M}" y2="${headH-8}" stroke="#e2e8f0"/>`;
+  s += `<rect x="${M}" y="${headH}" width="${W-M*2}" height="${ch}" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>`;
+  s += `<g transform="translate(${ox},${oy})">${sortedZones().map(z => zoneSVG(z, true)).join('')}${S.edges.map(e => edgeSVG(e, true)).join('')}${S.nodes.map(n => nodeSVG(n, true)).join('')}</g>`;
+  s += `<g transform="translate(0,${legTop})">${leg.svg}</g>`;
+  let fy = legTop + leg.h + (leg.h ? 18 : 0);
+  for (const ln of notesLines) { s += `<text x="${M}" y="${fy+10}" font-size="10" fill="#475569">${esc(ln)}</text>`; fy += 16; }
+  s += `<text x="${M}" y="${H-12}" font-size="9" fill="#94a3b8">Generated ${today} with CHDgen</text>`;
+  s += `<text x="${W-M}" y="${H-12}" text-anchor="end" font-size="9" fill="#94a3b8">${S.nodes.length} components · ${S.edges.length} flows · ${S.zones.length} boundaries</text>`;
+  return { svg: s + '</svg>', w:W, h:H };
 }
 
 function exportSVG() {
-  const {svgStr} = getCleanSVG();
-  const a = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(new Blob([svgStr], {type:'image/svg+xml'})),
-    download: 'chd-flow-diagram.svg'
+  const x = buildExport(); if (!x) { toast('Nothing to export yet'); return; }
+  download(slug(S.meta.title) + '.svg', new Blob([x.svg], { type:'image/svg+xml' }), 'SVG exported ✓');
+}
+function rasterize(x, scale) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(new Blob([x.svg], { type:'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = Math.round(x.w*scale); c.height = Math.round(x.h*scale);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('render failed')); };
+    img.src = url;
   });
-  a.click(); toast('SVG exported ✓');
 }
-
 function exportPNG() {
-  const {svgStr, w, h} = getCleanSVG();
-  const url = URL.createObjectURL(new Blob([svgStr], {type:'image/svg+xml'}));
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas'), sc = 2;
-    c.width = w*sc; c.height = h*sc;
-    const ctx = c.getContext('2d');
-    ctx.scale(sc, sc);
-    ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0);
-    URL.revokeObjectURL(url);
-    const a = Object.assign(document.createElement('a'), {
-      href: c.toDataURL('image/png'),
-      download: 'chd-flow-diagram.png'
-    });
-    a.click(); toast('PNG exported ✓');
-  };
-  img.onerror = () => { toast('PNG export failed — try SVG'); URL.revokeObjectURL(url); };
-  img.src = url;
+  const x = buildExport(); if (!x) { toast('Nothing to export yet'); return; }
+  const scale = Math.min(2, 8000 / Math.max(x.w, x.h));
+  rasterize(x, scale).then(c => c.toBlob(b => {
+    if (!b) { toast('PNG export failed. Try SVG.'); return; }
+    download(slug(S.meta.title) + '.png', b, 'PNG exported ✓');
+  }, 'image/png')).catch(() => toast('PNG export failed. Try SVG.'));
+}
+function pdfDocHTML() {
+  const m = S.meta, hist = m.history || [];
+  if (!m.narrative && !hist.length) return '';
+  let h = `<div class="doc pb"><div class="meta">${esc(m.title || '')}${m.version ? ` <span class="badge">v${esc(m.version)}</span>` : ''} · generated ${new Date().toISOString().slice(0, 10)}</div>`;
+  if (m.narrative) h += `<h2>CDE narrative</h2><p>${esc(m.narrative)}</p>`;
+  if (hist.length) h += `<h2>Version history</h2><table><thead><tr><th>Version</th><th>Date</th><th>Changes</th></tr></thead><tbody>${hist.map(r => `<tr><td>${esc(r.version)}</td><td>${esc(r.date)}</td><td>${esc(r.notes)}</td></tr>`).join('')}</tbody></table>`;
+  return h + '</div>';
+}
+function exportPDF() {
+  // Print the rasterised image: Chrome's print renderer mishandles url(#id) refs in inline SVG.
+  const x = buildExport(); if (!x) { toast('Nothing to export yet'); return; }
+  const win = window.open('', '_blank');
+  if (!win) { toast('Pop-ups are blocked. Allow them for PDF export, or use PNG/SVG.'); return; }
+  const scale = Math.min(2, 8000 / Math.max(x.w, x.h));
+  rasterize(x, scale).then(c => {
+    const landscape = x.w > x.h;
+    win.document.write(`<!DOCTYPE html><html><head><title>${esc(S.meta.title || 'CHD Flow Diagram')}</title>
+<style>@page{size:${landscape?'landscape':'portrait'};margin:10mm}body{margin:0;padding:16px;font-family:sans-serif;background:#fff}
+img{max-width:100%;max-height:calc(100vh - 80px);display:block;margin:0 auto}
+.btn{margin:12px auto 0;display:block;padding:7px 16px;background:#1e293b;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:12px}
+@media print{.btn{display:none}img{max-height:none}}
+.doc{max-width:820px;margin:0 auto;color:#1e293b;font-size:12px;line-height:1.6}
+.doc h2{font-size:15px;margin:22px 0 6px;page-break-after:avoid}.doc p{margin:0 0 8px;white-space:pre-wrap}
+.badge{display:inline-block;background:#1e293b;color:#fff;border-radius:4px;padding:1px 8px;font-size:11px;font-weight:700}
+.meta{font-size:11px;color:#64748b;margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:11.5px}th,td{border:1px solid #e2e8f0;padding:5px 8px;text-align:left;vertical-align:top}th{background:#f8fafc}
+.pb{page-break-before:always}</style></head><body>
+<img src="${c.toDataURL('image/png')}" alt="Cardholder data flow diagram"/>
+${pdfDocHTML()}
+<button class="btn" onclick="window.print()">🖨 Print / Save as PDF</button></body></html>`);
+    win.document.close();
+    toast('Print view opened ✓');
+  }).catch(() => { win.close(); toast('PDF export failed. Try PNG.'); });
 }
 
-function exportPDF() {
-  // Chrome's print-to-PDF renderer does not reliably resolve url(#id) fragment
-  // references inside inline SVG (markers, filters, clip-paths all silently break).
-  // Fix: render the SVG to a canvas first — the canvas SVG renderer handles url(#)
-  // correctly — then embed the resulting PNG bitmap in the print window instead.
-  const {svgStr, w, h} = getCleanSVG();
-  const url = URL.createObjectURL(new Blob([svgStr], {type:'image/svg+xml'}));
-  const img = new Image();
-  img.onload = () => {
-    const sc = 2; // 2× for crisp retina/print quality
-    const c = document.createElement('canvas');
-    c.width = w * sc; c.height = h * sc;
-    const ctx = c.getContext('2d');
-    ctx.scale(sc, sc);
-    ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(img, 0, 0, w, h);
-    URL.revokeObjectURL(url);
-    const dataUrl = c.toDataURL('image/png');
-    const win = window.open('', '_blank');
-    if (!win) { toast('Allow popups for PDF export'); return; }
-    win.document.write(`<!DOCTYPE html><html><head><title>CHD Flow Diagram</title>
-<style>
-  @page  { size:auto; margin:12mm; }
-  body   { margin:0; padding:16px; font-family:sans-serif; background:#fff; }
-  h2     { font-size:14px; margin:0 0 3px; color:#1e293b; }
-  p      { font-size:9px; color:#64748b; margin:0 0 12px; }
-  img    { max-width:100%; display:block; border:1px solid #e2e8f0; border-radius:4px; }
-  .btn   { margin-top:12px; padding:6px 14px; background:#1e293b; color:#fff;
-           border:none; border-radius:5px; cursor:pointer; font-size:11px; }
-  @media print { .btn { display:none; } }
-</style></head><body>
-<h2>PCI DSS Cardholder Data Flow Diagram</h2>
-<p>Generated: ${new Date().toLocaleDateString()} — For PCI DSS compliance documentation</p>
-<img src="${dataUrl}" alt="CHD Flow Diagram"/>
-<br/><button class="btn" onclick="window.print()">🖨 Print / Save as PDF</button>
-</body></html>`);
-    win.document.close();
-    toast('Print window opened ✓');
+// ─── NARRATIVE & VERSION HISTORY ──────────────────────────────────────────────
+function vhRow(h) {
+  return `<tr><td style="width:70px"><input class="vh-v" value="${esc(h.version)}" maxlength="40" placeholder="1.0"/></td><td style="width:130px"><input class="vh-d" type="date" value="${esc(h.date)}"/></td><td><input class="vh-n" value="${esc(h.notes)}" maxlength="1000" placeholder="What changed"/></td><td style="width:28px"><button class="x" title="Remove" onclick="this.closest('tr').remove()">✕</button></td></tr>`;
+}
+function addVhRow() {
+  const today = new Date().toISOString().slice(0, 10);
+  $('vh-body').insertAdjacentHTML('afterbegin', vhRow({ version:S.meta.version || '', date:today, notes:'' }));
+  $('vh-body').querySelector('.vh-n').focus();
+}
+function showNarrative() {
+  const m = S.meta;
+  modal('CDE narrative and version history', `
+    <label class="mlabel" for="nar-text">Narrative</label>
+    <textarea id="nar-text" maxlength="20000" placeholder="Describe the cardholder data environment: scope, how account data enters and leaves, security controls, segmentation, third-party dependencies, assumptions and exclusions.">${esc(m.narrative)}</textarea>
+    <label class="mlabel">Version history <button class="sbtn" style="margin-left:8px;text-transform:none" onclick="addVhRow()">＋ Add version</button></label>
+    <table class="vh"><thead><tr><th>Version</th><th>Date</th><th>Change notes</th><th></th></tr></thead><tbody id="vh-body">${(m.history || []).map(vhRow).join('')}</tbody></table>
+    <p style="font-size:11px;color:#64748b;margin-top:8px">Saved with the diagram and printed after it in PDF exports. The newest version also updates the title block.</p>`,
+    [{ label:'Cancel' }, { label:'Save', cls:'primary', fn:saveNarrative }], true);
+}
+function saveNarrative() {
+  const narrative = $('nar-text').value;
+  const history = [...$('vh-body').querySelectorAll('tr')].map(tr => ({
+    version: tr.querySelector('.vh-v').value.trim().slice(0, 40),
+    date: tr.querySelector('.vh-d').value || '',
+    notes: tr.querySelector('.vh-n').value.trim().slice(0, 1000),
+  })).filter(h => h.version || h.notes);
+  history.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (narrative === S.meta.narrative && JSON.stringify(history) === JSON.stringify(S.meta.history || [])) return;
+  checkpoint();
+  S.meta.narrative = narrative; S.meta.history = history;
+  if (history[0]) { if (history[0].version) S.meta.version = history[0].version; if (history[0].date) S.meta.reviewed = history[0].date; }
+  markChanged(); renderPanel();
+  toast('Narrative saved');
+}
+
+// ─── HELP ─────────────────────────────────────────────────────────────────────
+function showHelp() {
+  const rows = [
+    ['Click palette item, then canvas', 'Place a component or boundary (or drag it onto the canvas)'],
+    ['Drag a blue port to another component', 'Create a data flow'],
+    ['C', 'Click-to-connect mode'],
+    ['Double-click / Enter / F2', 'Edit label in place'],
+    ['Shift+click, Shift+drag', 'Add to selection, box-select'],
+    ['Drag empty canvas, Space+drag, middle-drag', 'Pan'],
+    ['Wheel, + / −, 0, F', 'Zoom, reset zoom, fit to view'],
+    ['Arrow keys (Shift for bigger steps)', 'Nudge selection'],
+    ['Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y', 'Undo, redo'],
+    ['Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D', 'Copy, cut, paste, duplicate'],
+    ['Ctrl+A, Del', 'Select all, delete'],
+    ['G', 'Toggle snap to grid'],
+    ['N', 'Narrative and version history'],
+    ['Ctrl+S, Ctrl+O', 'Save, open JSON'],
+    ['Alt+drag a boundary', 'Move the boundary without its contents'],
+  ];
+  modal('CHDgen shortcuts and tips',
+    `<div class="kbd-grid">${rows.map(([k, v]) => `<div><kbd>${esc(k)}</kbd></div><div>${esc(v)}</div>`).join('')}</div>
+     <p><b>Boundaries</b> mark the CDE, connected-to systems, DMZs, untrusted networks, third parties and segmented out-of-scope areas. A component belongs to the smallest boundary its center sits in.</p>
+     <p style="margin-top:6px"><b>Checks</b> re-run on every change and flag likely problems against PCI DSS v4.0.1, such as cleartext PAN on public networks, stored SAD, systems handling account data outside the CDE and untrusted traffic that bypasses a firewall. Click a finding to jump to it.</p>
+     <p style="margin-top:6px"><b>Narrative.</b> 📝 Narrative (<kbd>N</kbd>) holds a written description of the CDE and a version history table. Both are saved with the diagram and printed after it in the PDF export.</p>
+     <p style="margin-top:6px"><b>Saving.</b> Work is autosaved in this browser. Use Save to keep a JSON file you can reopen or share. PDF export opens a print view, so it needs the HTML file opened directly in a browser with pop-ups allowed.</p>`,
+    [{ label:'Close', cls:'primary' }], true);
+}
+
+// ─── SAMPLE ───────────────────────────────────────────────────────────────────
+function sampleDoc() {
+  const Z = (id, kind, x, y, w, h, label) => ({ id, kind, x, y, w, h, label, notes:'' });
+  const N = (id, type, x, y, label, stores='none') => ({ id, type, x, y, label, notes:'', stores });
+  const E = (id, s, t, sp, tp, type, label, bidir=false) => ({ id, sourceId:s, targetId:t, srcPort:sp, tgtPort:tp, type, label, bidir, notes:'', cipher:'', sadType:'' });
+  return {
+    meta: { title:'Sample: e-commerce checkout', org:'Example Merchant', author:'', version:'0.1', reviewed:'', notes:'Sample diagram. Replace it with your own environment, or press New.',
+      narrative:'Card-not-present e-commerce checkout. Shoppers enter card details on our hosted payment page; the web store sends PAN over TLS to the token vault and to the payment gateway for authorization. Only tokens are stored in the order database. The CDE is the Payments VLAN; shared services (logging) are connected-to systems. Card brands and the acquirer are external.',
+      history:[{ version:'0.1', date:'2026-12-01', notes:'Initial sample diagram' }] },
+    zones: [
+      Z('z1', 'untrusted', 0, 88, 198, 154, 'Internet'),
+      Z('z2', 'cde', 242, 0, 792, 330, 'Payments VLAN'),
+      Z('z3', 'connected', 242, 363, 792, 154, 'Shared services'),
+      Z('z4', 'tpsp', 1067, 88, 209, 154, ''),
+    ],
+    nodes: [
+      N('n1', 'browser', 22, 132, 'Shopper'),
+      N('n2', 'waf', 286, 132, 'Edge WAF'),
+      N('n3', 'web_server', 473, 132, 'Web Store'),
+      N('n4', 'tokenization', 660, 44, 'Token Vault', 'pan_enc'),
+      N('n5', 'hsm', 869, 44, 'HSM'),
+      N('n6', 'log_server', 286, 407, 'SIEM / Log Server'),
+      N('n7', 'chd_db', 869, 407, 'Order Database', 'tokens'),
+      N('n8', 'gateway', 1089, 132, 'Payment Gateway'),
+      N('n9', 'card_network', 1430, 132, 'Card Brands'),
+      N('n10', 'acq_bank', 1430, 286, 'Acquiring Bank'),
+    ],
+    edges: [
+      E('e1', 'n1', 'n2', 'e', 'w', 'encrypted', 'PAN (TLS 1.3)'),
+      E('e2', 'n2', 'n3', 'e', 'w', 'encrypted', ''),
+      E('e3', 'n3', 'n4', 'n', 'w', 'encrypted', 'PAN ⇄ token', true),
+      E('e4', 'n4', 'n5', 'e', 'w', 'encrypted', 'Key ops', true),
+      Object.assign(E('e5', 'n3', 'n8', 'e', 'w', 'encrypted', 'PAN (TLS 1.2+)'), { cipher:'TLS 1.2 · ECDHE-RSA-AES256-GCM-SHA384' }),
+      E('e6', 'n3', 'n7', 's', 'n', 'tokenized', 'Order + token'),
+      E('e7', 'n3', 'n6', 's', 'n', 'outofscope', 'Audit logs'),
+      E('e8', 'n8', 'n9', 'e', 'w', 'auth', 'Auth request'),
+      E('e9', 'n8', 'n10', 'e', 'w', 'settlement', 'Settlement'),
+    ],
   };
-  img.onerror = () => { toast('PDF export failed — try PNG'); URL.revokeObjectURL(url); };
-  img.src = url;
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
 function init() {
-  initDefs();
-  buildSidebar();
-  const r = $('canvas-svg').getBoundingClientRect();
-  S.pan = { x: r.width/2 - 300, y: r.height/2 - 150 };
-  updateVP();
+  $('svg-defs').innerHTML = defsSVG();
+  svg.setAttribute('font-family', FONT);
+  buildSidebar(); buildLegend();
+  if (innerWidth <= 640) togglePanel(false); else $('btnPanel').classList.add('active');
+  S.meta = blankMeta();
 
-  // Load sample e-commerce CHD flow
-  setTimeout(() => {
-    const b = {id:mkId('n'), type:'browser',      x:0,   y:80,  label:'Customer Browser', notes:''};
-    const f = {id:mkId('n'), type:'firewall',     x:175, y:-20, label:'Perimeter Firewall', notes:''};
-    const w = {id:mkId('n'), type:'web_server',   x:175, y:80,  label:'E-Commerce Server', notes:''};
-    const g = {id:mkId('n'), type:'gateway',      x:360, y:80,  label:'Payment Gateway', notes:''};
-    const t = {id:mkId('n'), type:'tokenization', x:360, y:-20, label:'Tokenization Vault', notes:''};
-    const d = {id:mkId('n'), type:'chd_db',       x:550, y:80,  label:'CHD Database', notes:''};
-    const c = {id:mkId('n'), type:'card_network', x:550, y:-20, label:'Visa / Mastercard', notes:''};
-    const h = {id:mkId('n'), type:'hsm',          x:550, y:185, label:'HSM', notes:''};
-    S.nodes.push(b, f, w, g, t, d, c, h);
-    S.edges.push(
-      {id:mkId('e'), sourceId:b.id, targetId:w.id, srcPort:'e', tgtPort:'w', type:'encrypted',  label:'PAN (TLS 1.3)'},
-      {id:mkId('e'), sourceId:f.id, targetId:w.id, srcPort:'s', tgtPort:'n', type:'generic',    label:''},
-      {id:mkId('e'), sourceId:w.id, targetId:g.id, srcPort:'e', tgtPort:'w', type:'encrypted',  label:'Encrypted PAN'},
-      {id:mkId('e'), sourceId:g.id, targetId:t.id, srcPort:'n', tgtPort:'s', type:'tokenized',  label:'Tokenize'},
-      {id:mkId('e'), sourceId:t.id, targetId:d.id, srcPort:'e', tgtPort:'w', type:'tokenized',  label:'Token'},
-      {id:mkId('e'), sourceId:g.id, targetId:c.id, srcPort:'n', tgtPort:'w', type:'auth',       label:'Auth Request'},
-      {id:mkId('e'), sourceId:g.id, targetId:h.id, srcPort:'s', tgtPort:'n', type:'encrypted',  label:'Key Request'},
-    );
-    renderAll(); fitView();
-    setTimeout(() => {
-      hint('👋 Sample diagram loaded! Click a component in the sidebar to add more.');
-      setTimeout(() => hint(), 6000);
-    }, 400);
-  }, 100);
+  let restored = false;
+  try {
+    const raw = localStorage.getItem(AUTOSAVE_KEY);
+    if (raw) {
+      const d = JSON.parse(raw), res = sanitize(d);
+      if (res.doc.nodes.length || res.doc.zones.length) {
+        applyDoc(res.doc);
+        if (d.view && Number.isFinite(d.view.zoom)) { S.zoom = Math.max(0.15, Math.min(4, d.view.zoom)); S.pan = { x:+d.view.pan?.x || 0, y:+d.view.pan?.y || 0 }; }
+        restored = true;
+      }
+    }
+  } catch { /* storage unavailable or corrupt: fall back to sample */ }
+
+  if (!restored) applyDoc(sampleDoc());
+  S.dirty = false; updateChrome();
+  requestAnimationFrame(() => {
+    if (!restored) fitView(); else updateVP();
+    hint(restored ? 'Restored your last session from this browser. Press ? for shortcuts.' : '👋 Sample diagram loaded. Drag components from the left, draw boundaries, and watch the Checks tab. Press ? for shortcuts.');
+    setTimeout(() => hint(), 6500);
+  });
 }
-
 init();
 </script>
 </body>
